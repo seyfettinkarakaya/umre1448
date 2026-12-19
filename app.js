@@ -156,8 +156,8 @@ ${f.plus ? `<p class="mut sm">${esc(f.plus)}</p>` : ''}<dl><dt>Uçuş</dt><dd>${
     return sayfa('is', 'Yapılacaklar', `<div class="card pad"><ul class="todo">${l || '<li class="mut">Liste boş.</li>'}</ul></div>`, `${acik} açık · ${V.todos.length - acik} bitti`);
   }
 
-  const KAT = { ucak: 'Uçak', otel: 'Otel', ulasim: 'Ulaşım', yemek: 'Yemek', diger: 'Diğer' };
-  const katBul = e => e.k && KAT[e.k] ? e.k : (/bilet|uçu[sş]|ajet|thy|pegasus/i.test(e.t) ? 'ucak' : /oda|otel|gece/i.test(e.t) ? 'otel' : /taksi|tren|otobüs|transfer|araç/i.test(e.t) ? 'ulasim' : /yemek|kahvaltı|market|restoran/i.test(e.t) ? 'yemek' : 'diger');
+  const KAT = { ucak: 'Uçak', otel: 'Otel', vize: 'Vize', ulasim: 'Ulaşım', yemek: 'Yemek', diger: 'Diğer' };
+  const katBul = e => e.k && KAT[e.k] ? e.k : (/vize|sigorta/i.test(e.t) ? 'vize' : /bilet|uçu[sş]|ajet|thy|pegasus/i.test(e.t) ? 'ucak' : /oda|otel|gece/i.test(e.t) ? 'otel' : /taksi|tren|otobüs|transfer|araç/i.test(e.t) ? 'ulasim' : /yemek|kahvaltı|market|restoran/i.test(e.t) ? 'yemek' : 'diger');
 
   function hesap() {
     const h = hesapla(), denk = Math.abs(h.f) < 1, I = V.info;
