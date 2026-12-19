@@ -2,7 +2,8 @@
  * Kabuk GitHub Pages'te durur; veri, Apps Script (apps-script/Kod.gs) üzerinden Seyfettin'in Drive'ındaki
  * "umre2027-veri.json" dosyasından gelir. Depoda veri, adres ya da anahtar yoktur: aile linki (#u=…&k=…)
  * ilk açılışta bu cihaza kaydedilir. Düzenleme anahtarı (&w=…) yalnız Seyfettin'in linkinde vardır.
- * Pasaport ve belge dosyaları uygulamadan geçmez: yalnız Drive linkleri gösterilir, erişimi Drive paylaşımı belirler. */
+ * Pasaport ve belge dosyaları uygulamadan geçmez: yalnız Drive linkleri gösterilir, erişimi Drive paylaşımı belirler.
+ * Belge klasörleri bilgi dosyasında (info.belgeKlasorleri) tanımlıdır. */
 (function () {
   'use strict';
   const DEPO = 'umre27.ayar', ONB = 'umre27.veri';
@@ -118,15 +119,14 @@ ${f.plus ? `<p class="mut">${esc(f.plus)}</p>` : ''}<dl><dt>Uçuş</dt><dd>${esc
 
   function oteller() {
     return bolum('otel', 'Oteller', V.info.hotels.map(h => `<article class="card ${h.city === 'Mekke' ? 'mek' : 'med'}"><div class="row"><h3>${esc(h.name)}</h3>${cip(h.status)}</div><p class="mut">${esc(h.city)} · ${esc(h.span)}</p>
-<div class="rooms">${h.rooms.map(r => `<div class="room"><p class="who">${esc(r.who)}</p><p><b>${esc(r.dates)}</b></p><p>${esc(r.room)}</p><p class="mut">${esc(r.bf)}${r.cancel ? ' · ' + esc(r.cancel) : ''}</p>${r.rez ? `<p>Rez. no ${kopya(r.rez, 'Rezervasyon numarası')}</p>` : ''}<p class="pr">${tl(r.price)}${h.status === 'ok' ? '' : ' · plan'}</p></div>`).join('')}</div>
+<div class="rooms">${h.rooms.map(r => `<div class="room"><p class="who">${esc(r.who)}</p><p><b>${esc(r.dates)}</b></p><p>${esc(r.room)}</p><p class="mut">${esc(r.bf)}${r.cancel ? ' · ' + esc(r.cancel) : ''}</p>${r.rez ? `<p>Rez. no ${kopya(r.rez, 'Rezervasyon numarası')}</p>` : ''}<p class="pr">${tl(r.price)}${h.status === 'ok' ? ' · ödendi' : ' · plan'}</p></div>`).join('')}</div>
 <ul class="bul">${lis(h.facts)}</ul><p class="links">${h.map ? `<a href="${link(h.map)}" target="_blank" rel="noopener">Haritada aç</a>` : ''}${h.tel ? `<a href="tel:${esc(h.tel.replace(/\s/g, ''))}">Otel: ${esc(h.tel)}</a>` : ''}</p></article>`).join(''));
   }
 
   function belgeler() {
-    const b = V.belgeler || {}, d = b.dosyalar || [];
-    return bolum('belge', 'Belgeler', `<p class="mut">Pasaport, vize ve rezervasyon belgeleri Seyfettin'in Drive klasöründe. Açmak için Google hesabınla bu klasöre erişimin olmalı.</p>
-<ul class="docs">${d.map(x => `<li><a href="${link(x.url)}" target="_blank" rel="noopener">${esc(x.ad)}</a></li>`).join('') || '<li class="mut">Klasörde henüz belge yok.</li>'}</ul>
-${b.klasor ? `<p class="links"><a href="${link(b.klasor)}" target="_blank" rel="noopener">Klasörü Drive'da aç</a></p>` : ''}`);
+    const g = Array.isArray(V.belgeler) ? V.belgeler : [];
+    return bolum('belge', 'Belgeler', `<p class="mut">Belgeler Seyfettin'in Drive klasörlerinde duruyor. Açmak için Google hesabınla klasöre erişimin olmalı.</p>
+${g.map(k => `<h3 class="bh">${esc(k.ad)}</h3><ul class="docs">${(k.dosyalar || []).map(x => `<li><a href="${link(x.url)}" target="_blank" rel="noopener">${esc(x.ad)}</a></li>`).join('') || '<li class="mut">Henüz belge yok.</li>'}</ul>${k.klasor ? `<p class="links"><a href="${link(k.klasor)}" target="_blank" rel="noopener">Klasörü Drive'da aç</a></p>` : ''}`).join('') || '<p class="mut">Henüz belge klasörü yok.</p>'}`);
   }
 
   function isler() {

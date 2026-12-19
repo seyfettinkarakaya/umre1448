@@ -4,8 +4,8 @@ Telefondan açılan, ana ekrana eklenebilen yolculuk uygulaması: program, uçu�
 
 Bu depo yalnız arayüzü yayımlar (GitHub Pages). **Veri, adres ya da anahtar içermez.**
 
-- Veri: Seyfettin'in Drive'ında `Umre 2027/umre2027-veri.json`.
-- Belgeler: `Umre 2027/Belgeler` klasörü. Uygulama yalnız dosya adını ve Drive linkini gösterir; dosyayı açabilmek Drive paylaşımına bağlıdır.
+- Veri: Seyfettin'in Drive'ında `Umre 2027` klasörü. `umre2027-bilgi.json` uçuş, otel, program ve belge klasörlerini; `umre2027-veri.json` yapılacakları, harcamaları ve duyuruları tutar.
+- Belgeler: bilgi dosyasındaki `belgeKlasorleri` (pasaportlar; biletler, oteller ve vizeler). Uygulama yalnız dosya adını ve Drive linkini gösterir; dosyayı açabilmek Drive paylaşımına bağlıdır.
 - Aradaki servis: `apps-script/Kod.gs` (Google Apps Script web uygulaması). Anahtarları `kurulum()` üretir ve Komut Dosyası Özellikleri'nde tutar.
 
 ## Kurulum (bir kez)
@@ -23,5 +23,5 @@ Aile linki başkasına geçerse: `aileKodunuYenile` ve ardından `linkler` çal�
 ## Güncelleme
 
 - Yapılacaklar, harcamalar, duyurular: uygulamada **Düzenle** (yalnız Seyfettin'in linkinde görünür).
-- Uçuş, otel ve program bilgisi: Drive'daki `umre2027-veri.json` içindeki `info` bölümü.
+- Uçuş, otel, program ve belge klasörleri: Drive'daki `umre2027-bilgi.json`. Güncellemek için yeni dosyayı aynı adla yüklemek yeterli; servis çöpte olmayan en yenisini okur.
 - Arayüz değişince `sw.js` içindeki `SURUM` artırılır.

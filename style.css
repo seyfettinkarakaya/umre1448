@@ -53,7 +53,7 @@ dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:12p
 .todo input{width:22px;height:22px;margin:2px 0 0;flex:none;accent-color:var(--g)}
 .todo .who{font-size:14px;padding-left:34px}.done label span{text-decoration:line-through;color:var(--mut)}
 .notes time{font-size:13px;font-weight:600;color:var(--gk)}.notes p{margin-top:2px;white-space:pre-line}
-.docs a{font-weight:600;display:inline-block;padding:4px 0}
+.docs a{font-weight:600;display:inline-block;padding:4px 0}.bh{font-size:16px;margin:18px 0 2px;color:var(--mut)}
 
 .bal{background:var(--g);color:#fff;border-radius:16px;padding:18px}.bal p{color:var(--sky)}
 .bal b{font-size:38px;display:block;color:var(--gold);line-height:1.15;margin:4px 0}

@@ -1,9 +1,12 @@
 /**
  * Umre 2027 — veri servisi (Google Apps Script web uygulaması).
  *
- * Veri: Drive'da "Umre 2027" klasöründeki "umre2027-veri.json".
- * Belgeler: "Umre 2027/Belgeler" klasörü. Servis yalnız dosya adı ve Drive linki döner, içeriği asla;
+ * Drive'da "Umre 2027" klasöründe iki dosya:
+ *   umre2027-bilgi.json  uçuş, otel, program ve belge klasörleri (Claude ya da Seyfettin günceller)
+ *   umre2027-veri.json   yapılacaklar, harcamalar, duyurular (uygulamadaki Düzenle yazar)
+ * Belgeler: bilgi dosyasındaki belgeKlasorleri. Servis yalnız dosya adı ve Drive linki döner, içeriği asla;
  * dosyayı kimin açabileceğini Drive paylaşımı belirler.
+ * Aynı adda birden çok dosya varsa çöpte olmayan en yenisi kullanılır.
  *
  * Anahtarlar koda ya da depoya yazılmaz: kurulum() rastgele üretir, Komut Dosyası Özellikleri'nde durur.
  *   OKUMA: aile kodu (aile linkinde, herkes okur)
@@ -15,7 +18,7 @@
  */
 const WEB_URL = '';   // Dağıtımdan sonra buraya: https://script.google.com/macros/s/…/exec
 const SITE = 'https://seyfettinkarakaya.github.io/umre2027/';
-const KLASOR = 'Umre 2027', BELGE = 'Belgeler', VERI = 'umre2027-veri.json';
+const KLASOR = 'Umre 2027', BILGI = 'umre2027-bilgi.json', VERI = 'umre2027-veri.json';
 
 function kurulum() {
   const p = PropertiesService.getScriptProperties();
@@ -23,16 +26,14 @@ function kurulum() {
   if (!p.getProperty('YAZMA')) p.setProperty('YAZMA', anahtar_(32));
   const k = DriveApp.getFoldersByName(KLASOR);
   if (!k.hasNext()) throw new Error('Drive\'da "' + KLASOR + '" klasörü bulunamadı.');
-  const ana = k.next(), v = ana.getFilesByName(VERI), b = ana.getFoldersByName(BELGE);
-  if (!v.hasNext()) throw new Error('"' + KLASOR + '" içinde "' + VERI + '" bulunamadı.');
-  p.setProperty('VERI_ID', v.next().getId());
-  p.setProperty('BELGE_ID', b.hasNext() ? b.next().getId() : ana.createFolder(BELGE).getId());
+  p.setProperty('KLASOR_ID', k.next().getId());
+  dosya_(p, BILGI); dosya_(p, VERI);
   Logger.log('Kurulum tamam. Şimdi Dağıt > Yeni dağıtım > Web uygulaması; sonra WEB_URL\'yi doldurup linkler() çalıştır.');
 }
 
 function linkler() {
   const p = PropertiesService.getScriptProperties();
-  let url = WEB_URL || ScriptApp.getService().getUrl() || '';
+  const url = WEB_URL || ScriptApp.getService().getUrl() || '';
   if (!/\/exec$/.test(url)) throw new Error('WEB_URL boş: dağıtımdaki Web uygulaması URL\'sini (…/exec) koddaki WEB_URL\'ye yapıştır.');
   const bas = SITE + '#u=' + encodeURIComponent(url) + '&k=' + p.getProperty('OKUMA');
   Logger.log('AİLE LİNKİ (WhatsApp grubuna):\n' + bas);
@@ -45,9 +46,7 @@ function aileKodunuYenile() { PropertiesService.getScriptProperties().setPropert
 function doGet(e) {
   const p = PropertiesService.getScriptProperties();
   if (!esit_((e && e.parameter && e.parameter.k) || '', p.getProperty('OKUMA'))) return json_({ ok: false, hata: 'kod' });
-  const veri = oku_(p);
-  veri.belgeler = belgeler_(p);
-  return json_({ ok: true, veri: veri });
+  return json_({ ok: true, veri: paket_(p, oku_(dosya_(p, VERI))) });
 }
 
 function doPost(e) {
@@ -58,8 +57,8 @@ function doPost(e) {
   const kilit = LockService.getScriptLock();
   if (!kilit.tryLock(15000)) return json_({ ok: false, hata: 'mesgul' });
   try {
-    const veri = oku_(p);
-    if (g.rev !== veri.rev) { veri.belgeler = belgeler_(p); return json_({ ok: false, hata: 'cakisma', veri: veri }); }
+    const f = dosya_(p, VERI), veri = oku_(f);
+    if (g.rev !== veri.rev) return json_({ ok: false, hata: 'cakisma', veri: paket_(p, veri) });
     const d = g.d || {};
     for (const k of ['todos', 'exp', 'notes']) {
       if (!Array.isArray(d[k]) || d[k].length > 500 || !d[k].every(x => x && typeof x === 'object' && typeof x.id === 'string')) return json_({ ok: false, hata: 'bicim' });
@@ -69,22 +68,39 @@ function doPost(e) {
     veri.up = new Date().toISOString();
     const metin = JSON.stringify(veri, null, 1);
     if (metin.length > 1000000) return json_({ ok: false, hata: 'boyut' });
-    DriveApp.getFileById(p.getProperty('VERI_ID')).setContent(metin);
-    veri.belgeler = belgeler_(p);
-    return json_({ ok: true, veri: veri });
+    f.setContent(metin);
+    return json_({ ok: true, veri: paket_(p, veri) });
   } finally {
     kilit.releaseLock();
   }
 }
 
-function oku_(p) { return JSON.parse(DriveApp.getFileById(p.getProperty('VERI_ID')).getBlob().getDataAsString('UTF-8')); }
+/** Uygulamaya giden paket: listeler + bilgi + belge linkleri. */
+function paket_(p, veri) {
+  veri.info = oku_(dosya_(p, BILGI));
+  veri.belgeler = belgeler_(veri.info.belgeKlasorleri || []);
+  return veri;
+}
 
-function belgeler_(p) {
-  const id = p.getProperty('BELGE_ID'); if (!id) return { dosyalar: [] };
-  const k = DriveApp.getFolderById(id), it = k.getFiles(), out = [];
-  while (it.hasNext()) { const f = it.next(); out.push({ ad: f.getName(), url: f.getUrl() }); }
-  out.sort((a, b) => a.ad.localeCompare(b.ad, 'tr'));
-  return { klasor: k.getUrl(), dosyalar: out };
+function dosya_(p, ad) {
+  const it = DriveApp.getFolderById(p.getProperty('KLASOR_ID')).searchFiles('title = "' + ad + '" and trashed = false');
+  let en = null;
+  while (it.hasNext()) { const f = it.next(); if (!en || f.getLastUpdated() > en.getLastUpdated()) en = f; }
+  if (!en) throw new Error('"' + KLASOR + '" içinde "' + ad + '" bulunamadı.');
+  return en;
+}
+
+function oku_(f) { return JSON.parse(f.getBlob().getDataAsString('UTF-8')); }
+
+function belgeler_(klasorler) {
+  return klasorler.map(k => {
+    try {
+      const kl = DriveApp.getFolderById(k.id), it = kl.searchFiles('trashed = false'), d = [];
+      while (it.hasNext()) { const f = it.next(); d.push({ ad: f.getName(), url: f.getUrl() }); }
+      d.sort((a, b) => a.ad.localeCompare(b.ad, 'tr'));
+      return { ad: k.ad, klasor: kl.getUrl(), dosyalar: d };
+    } catch (x) { return { ad: k.ad, dosyalar: [] }; }
+  });
 }
 
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
