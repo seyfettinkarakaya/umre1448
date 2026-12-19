@@ -1,6 +1,6 @@
-/* Kabuk önbellekten anında açılır, yenisi arkada iner (sonraki açılışta devreye girer).
+/* Kabuk önce ağdan gelir, internet yoksa önbellekten açılır.
  * Şifreli veriye (veri.enc.json) dokunulmaz: her açılışta ağdan gelir; internet yoksa uygulama cihazdaki son kopyayı kullanır. */
-const SURUM = 'umre1448-kabuk-4';
+const SURUM = 'umre1448-kabuk-5';
 const KABUK = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png',
   'gorseller/kabe.svg', 'gorseller/nebevi.svg', 'gorseller/otel-medine.svg', 'gorseller/otel-mekke.svg', 'gorseller/kuba.svg', 'gorseller/uhud.svg', 'gorseller/kibleteyn.svg', 'gorseller/hira.svg', 'gorseller/sevr.svg', 'gorseller/arafat.svg', 'gorseller/muzdelife.svg', 'gorseller/mina.svg', 'gorseller/mescit.svg'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(SURUM).then(c => c.addAll(KABUK.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())); });
@@ -8,9 +8,11 @@ self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Pro
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== self.location.origin || u.pathname.endsWith('veri.enc.json')) return;
-  e.respondWith(caches.open(SURUM).then(c => c.match(e.request, { ignoreSearch: true }).then(hit => {
+  // Önce ağ (güncelleme hemen gelsin); 4 sn'de cevap yoksa ya da internet yoksa önbellek.
+  e.respondWith(caches.open(SURUM).then(c => {
     const ag = fetch(e.request, { cache: 'no-cache' }).then(r => { if (r && r.ok) c.put(e.request, r.clone()); return r; });
-    if (hit) { e.waitUntil(ag.catch(() => null)); return hit; }
-    return ag.catch(() => caches.match('index.html'));
-  })));
+    const bekle = new Promise(res => setTimeout(res, 4000));
+    const yedek = () => c.match(e.request, { ignoreSearch: true }).then(h => h || c.match('index.html'));
+    return Promise.race([ag, bekle.then(() => yedek().then(h => h || ag))]).catch(() => yedek());
+  }));
 });
