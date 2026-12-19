@@ -1,6 +1,6 @@
 /* Kabuk önbellekten anında açılır, yenisi arkada iner (sonraki açılışta devreye girer).
  * Apps Script yanıtlarına (veri) hiç dokunulmaz; son veri uygulamanın kendisinde (localStorage) durur. */
-const SURUM = 'umre27-kabuk-1';
+const SURUM = 'umre1448-kabuk-2';
 const KABUK = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(SURUM).then(c => c.addAll(KABUK.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== SURUM).map(x => caches.delete(x)))).then(() => self.clients.claim())); });

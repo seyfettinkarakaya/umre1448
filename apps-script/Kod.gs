@@ -1,9 +1,9 @@
 /**
- * Umre 2027 — veri servisi (Google Apps Script web uygulaması).
+ * Umre 1448 — veri servisi (Google Apps Script web uygulaması).
  *
- * Drive'da "Umre 2027" klasöründe iki dosya:
- *   umre2027-bilgi.json  uçuş, otel, program ve belge klasörleri (Claude ya da Seyfettin günceller)
- *   umre2027-veri.json   yapılacaklar, harcamalar, duyurular (uygulamadaki Düzenle yazar)
+ * Drive'da "Umre 1448" klasöründe iki dosya:
+ *   umre1448-bilgi.json  uçuş, otel, program ve belge klasörleri (Claude ya da Seyfettin günceller)
+ *   umre1448-veri.json   yapılacaklar, harcamalar, duyurular (uygulamadaki Düzenle yazar)
  * Belgeler: bilgi dosyasındaki belgeKlasorleri. Servis yalnız dosya adı ve Drive linki döner, içeriği asla;
  * dosyayı kimin açabileceğini Drive paylaşımı belirler.
  * Aynı adda birden çok dosya varsa çöpte olmayan en yenisi kullanılır.
@@ -17,8 +17,8 @@
  * WEB_URL'ye yapıştır, kaydet, linkler() çalıştır; Yürütme günlüğündeki iki linki al.
  */
 const WEB_URL = '';   // Dağıtımdan sonra buraya: https://script.google.com/macros/s/…/exec
-const SITE = 'https://seyfettinkarakaya.github.io/umre2027/';
-const KLASOR = 'Umre 2027', BILGI = 'umre2027-bilgi.json', VERI = 'umre2027-veri.json';
+const SITE = 'https://seyfettinkarakaya.github.io/umre1448/';
+const KLASOR = 'Umre 1448', BILGI = 'umre1448-bilgi.json', VERI = 'umre1448-veri.json';
 
 function kurulum() {
   const p = PropertiesService.getScriptProperties();

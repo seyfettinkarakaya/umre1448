@@ -1,6 +1,6 @@
-/* Umre 2027 — aile yolculuk uygulaması.
+/* Umre 1448 — aile yolculuk uygulaması.
  * Kabuk GitHub Pages'te durur; veri, Apps Script (apps-script/Kod.gs) üzerinden Seyfettin'in Drive'ındaki
- * "umre2027-veri.json" dosyasından gelir. Depoda veri, adres ya da anahtar yoktur: aile linki (#u=…&k=…)
+ * "umre1448-veri.json" dosyasından gelir. Depoda veri, adres ya da anahtar yoktur: aile linki (#u=…&k=…)
  * ilk açılışta bu cihaza kaydedilir. Düzenleme anahtarı (&w=…) yalnız Seyfettin'in linkinde vardır.
  * Pasaport ve belge dosyaları uygulamadan geçmez: yalnız Drive linkleri gösterilir, erişimi Drive paylaşımı belirler.
  * Belge klasörleri bilgi dosyasında (info.belgeKlasorleri) tanımlıdır. */
@@ -90,7 +90,7 @@
     else if (t > son) { buyuk = 'Allah kabul etsin'; alt = 'Hayırlı yolculuklar'; }
     else { buyuk = Math.max(0, Math.ceil((new Date(I.dep) - new Date()) / 864e5)) + ' gün'; alt = 'yola çıkışa · ' + I.depText; }
     const acik = V.todos.filter(x => !x.done).length, n = V.notes[0];
-    return `<header class="top"><div class="wrap"><p class="kick"><span>${esc(I.dates)}</span></p><h1>Umre 2027</h1><p class="route">${esc(I.route)}</p>
+    return `<header class="top"><div class="wrap"><p class="kick"><span>${esc(I.dates)}</span></p><h1>Umre 1448</h1><p class="route">${esc(I.route)}</p>
 <div class="count"><b>${esc(buyuk)}</b><span>${esc(alt)}</span></div>
 <div class="pills"><a href="#yapilacak">${acik} iş açık</a>${n ? `<a href="#duyuru">Son duyuru ${esc(fd(n.d))}</a>` : ''}<button data-act="yenile">Yenile</button></div>
 <p class="durum">${canli ? 'Güncel' : 'Çevrimdışı kayıt'} · son değişiklik ${esc(saat(V.up))}</p></div></header>
@@ -162,7 +162,7 @@ ${g.map(k => `<h3 class="bh">${esc(k.ad)}</h3><ul class="docs">${(k.dosyalar || 
   }
 
   function kurulum(not) {
-    app.innerHTML = `<header class="top"><div class="wrap"><p class="kick">17–27 Ocak 2027</p><h1>Umre 2027</h1><p class="route">Aile yolculuk uygulaması</p></div></header>
+    app.innerHTML = `<header class="top"><div class="wrap"><p class="kick">17–27 Ocak 2027</p><h1>Umre 1448</h1><p class="route">Aile yolculuk uygulaması</p></div></header>
 <div class="wrap kur">${not ? `<p><b>${esc(not)}</b></p>` : ''}<p>Bu uygulama, WhatsApp grubunda paylaşılan aile linkiyle açılır. Linke dokunman yeter; ya da linki aşağıya yapıştır.</p>
 <form class="add" data-form="kur"><label for="k-l">Aile linki</label><input id="k-l" name="l" autocomplete="off" autocapitalize="off" spellcheck="false" required><button>Aç</button></form></div>`;
   }
