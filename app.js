@@ -1,12 +1,11 @@
-/* Umre 1448 — aile yolculuk uygulaması.
- * Kabuk GitHub Pages'te durur; veri, Apps Script (apps-script/Kod.gs) üzerinden Seyfettin'in Drive'ındaki
- * "umre1448-veri.json" dosyasından gelir. Depoda veri, adres ya da anahtar yoktur: aile linki (#u=…&k=…)
- * ilk açılışta bu cihaza kaydedilir. Düzenleme anahtarı (&w=…) yalnız Seyfettin'in linkinde vardır.
- * Pasaport ve belge dosyaları uygulamadan geçmez: yalnız Drive linkleri gösterilir, erişimi Drive paylaşımı belirler.
- * Belge klasörleri bilgi dosyasında (info.belgeKlasorleri) tanımlıdır. */
+/* Umre 1448 — aile yolculuk uygulaması (yalnız okuma).
+ * Kabuk ve veri GitHub Pages'te durur. Veri (veri.enc.json) aile koduyla şifrelidir: PBKDF2-SHA256 ile
+ * AES-GCM anahtarı türetilir; kod depoda yoktur, aile linkinin #k=… kısmıyla gelir ve sunucuya hiç gitmez.
+ * Pasaport ve belgeler uygulamadan geçmez: yalnız Drive linkleri gösterilir, erişimi Drive paylaşımı belirler.
+ * Veriyi Claude günceller (araclar/sifrele.mjs ile şifreleyip yükler). */
 (function () {
   'use strict';
-  const DEPO = 'umre27.ayar', ONB = 'umre27.veri';
+  const KOD = 'umre1448.kod', ONB = 'umre1448.sifreli';
   const $ = id => document.getElementById(id);
   const app = $('app'), toast = $('toast');
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -25,56 +24,48 @@
   const SEHIR = { med: 'Medine', mek: 'Mekke', yol: 'Yolda' };
   const NAV = [['duyuru', 'Duyurular'], ['plan', 'Program'], ['ucus', 'Uçuşlar'], ['otel', 'Oteller'], ['belge', 'Belgeler'], ['yapilacak', 'Yapılacaklar'], ['hesap', 'Hesap']];
 
-  let ayar = ayarOku(), V = null, onbZaman = 0, canli = false, duzen = false, mesgul = false, bekleyen = false, plan = null, ft = null;
+  let kod = kodOku(), V = null, canli = false, ft = null, son = 0;
 
-  function flash(m, kalsin) { toast.textContent = m; toast.hidden = !m; clearTimeout(ft); if (m && !kalsin) ft = setTimeout(() => { toast.hidden = true; }, 3000); }
+  function flash(m) { toast.textContent = m; toast.hidden = !m; clearTimeout(ft); if (m) ft = setTimeout(() => { toast.hidden = true; }, 3500); }
 
-  /* ---------- ayar: aile linkinden (#u=…&k=…[&w=…]) ya da cihazdan ---------- */
-  function linktenAyar(metin) {
-    const i = String(metin || '').indexOf('#'); if (i < 0) return null;
-    const q = new URLSearchParams(String(metin).slice(i + 1)), u = q.get('u') || '', k = q.get('k') || '', w = q.get('w') || '';
-    if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u) || !/^[\w-]{6,64}$/.test(k)) return null;
-    const a = { u: u, k: k }; if (/^[\w-]{16,128}$/.test(w)) a.w = w; return a;
+  /* ---------- aile kodu: linkten (#k=…) ya da cihazdan ---------- */
+  function linktenKod(metin) {
+    const i = String(metin || '').indexOf('#'); if (i < 0) return '';
+    const k = new URLSearchParams(String(metin).slice(i + 1)).get('k') || '';
+    return /^[A-Za-z0-9]{12,64}$/.test(k) ? k : '';
   }
-  function ayarOku() {
-    const a = linktenAyar(location.href);
-    if (a) { try { localStorage.setItem(DEPO, JSON.stringify(a)); } catch (e) { /* özel sekme */ } return a; }
-    try { return JSON.parse(localStorage.getItem(DEPO) || 'null'); } catch (e) { return null; }
+  function kodOku() {
+    const k = linktenKod(location.href);
+    if (k) { try { localStorage.setItem(KOD, k); } catch (e) { /* özel sekme */ } return k; }
+    try { return localStorage.getItem(KOD) || ''; } catch (e) { return ''; }
   }
 
-  /* ---------- ağ ---------- */
+  /* ---------- şifre çözme (WebCrypto) ---------- */
+  const unb64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+  async function coz(k, kayit) {
+    const ham = await crypto.subtle.importKey('raw', new TextEncoder().encode(k), 'PBKDF2', false, ['deriveKey']);
+    const anahtar = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: unb64(kayit.tuz), iterations: kayit.i, hash: 'SHA-256' }, ham, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+    const acik = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(kayit.iv) }, anahtar, unb64(kayit.ct));
+    return JSON.parse(new TextDecoder().decode(acik));
+  }
+
   async function yukle() {
+    son = Date.now();
+    let metin = null;
     try {
-      const r = await fetch(ayar.u + '?k=' + encodeURIComponent(ayar.k) + '&t=' + Date.now(), { cache: 'no-store', redirect: 'follow', referrerPolicy: 'no-referrer' });
-      const j = await r.json();
-      if (!j.ok) {
-        if (j.hata === 'kod') { try { localStorage.removeItem(DEPO); } catch (e) { /* yok */ } ayar = null; return kurulum('Aile kodu artık geçerli değil. Seyfettin\'den güncel linki iste.'); }
-        throw new Error(j.hata || 'hata');
-      }
-      al(j.veri); canli = true; ciz();
+      const r = await fetch('veri.enc.json?t=' + Date.now(), { cache: 'no-store' });
+      if (!r.ok) throw new Error(r.status);
+      metin = await r.text(); canli = true;
     } catch (e) {
       canli = false;
-      if (V) { ciz(); flash('İnternet yok; ' + saat(onbZaman) + ' tarihli kayıt gösteriliyor.'); }
-      else app.innerHTML = `<div class="wrap kur"><h2>Veri alınamadı</h2><p>İnternet bağlantını kontrol edip tekrar dene.</p><p><button class="btn" data-act="yenile">Tekrar dene</button></p></div>`;
+      try { metin = localStorage.getItem(ONB); } catch (x) { metin = null; }
+      if (!metin) { app.innerHTML = `<div class="wrap kur"><h2>Veri alınamadı</h2><p>İnternet bağlantını kontrol edip tekrar dene.</p><p><button class="btn" data-act="yenile">Tekrar dene</button></p></div>`; return; }
     }
-  }
-  function al(v) { V = v; onbZaman = Date.now(); try { localStorage.setItem(ONB, JSON.stringify({ t: onbZaman, v: v })); } catch (e) { /* dolu */ } }
-
-  function planla() { clearTimeout(plan); plan = setTimeout(kaydet, 700); flash('Kaydediliyor…', true); }
-  async function kaydet() {
-    if (mesgul) { bekleyen = true; return; }
-    mesgul = true; bekleyen = false;
-    const govde = JSON.stringify({ w: ayar.w, rev: V.rev, d: { todos: V.todos, exp: V.exp, notes: V.notes } });
-    try {
-      const r = await fetch(ayar.u, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: govde, cache: 'no-store', redirect: 'follow', referrerPolicy: 'no-referrer' });
-      const j = await r.json();
-      if (j.ok) { V.rev = j.veri.rev; V.up = j.veri.up; V.info = j.veri.info; V.belgeler = j.veri.belgeler; al(V); flash('Kaydedildi'); }
-      else if (j.hata === 'cakisma') { al(j.veri); bekleyen = false; flash('Veri başka bir cihazdan değişmiş; son hali yüklendi. Değişikliğini tekrar yap.'); }
-      else if (j.hata === 'yetki') { delete ayar.w; try { localStorage.setItem(DEPO, JSON.stringify(ayar)); } catch (e) { /* yok */ } duzen = false; bekleyen = false; flash('Düzenleme anahtarı geçersiz; değişiklik kaydedilmedi.'); }
-      else flash('Kaydedilemedi: ' + (j.hata || 'bilinmeyen hata'));
-    } catch (e) { flash('Kaydedilemedi; internet bağlantısını kontrol et.'); }
-    mesgul = false; ciz();
-    if (bekleyen) planla();
+    try { V = await coz(kod, JSON.parse(metin)); }
+    catch (e) { kod = ''; try { localStorage.removeItem(KOD); } catch (x) { /* yok */ } return kurulum('Aile kodu çalışmadı. WhatsApp grubundaki güncel linki aç.'); }
+    if (canli) { try { localStorage.setItem(ONB, metin); } catch (e) { /* dolu */ } }
+    ciz();
+    if (!canli) flash('İnternet yok; cihazdaki son kayıt gösteriliyor.');
   }
 
   /* ---------- çizim ---------- */
@@ -93,14 +84,12 @@
     return `<header class="top"><div class="wrap"><p class="kick"><span>${esc(I.dates)}</span></p><h1>Umre 1448</h1><p class="route">${esc(I.route)}</p>
 <div class="count"><b>${esc(buyuk)}</b><span>${esc(alt)}</span></div>
 <div class="pills"><a href="#yapilacak">${acik} iş açık</a>${n ? `<a href="#duyuru">Son duyuru ${esc(fd(n.d))}</a>` : ''}<button data-act="yenile">Yenile</button></div>
-<p class="durum">${canli ? 'Güncel' : 'Çevrimdışı kayıt'} · son değişiklik ${esc(saat(V.up))}</p></div></header>
-<nav class="nav" aria-label="Bölümler"><div class="scroll">${NAV.map(x => `<a href="#${x[0]}">${x[1]}</a>`).join('')}</div></nav>
-${duzen ? '<div class="ed"><div class="wrap">Düzenleme açık. Değişiklikler herkesin gördüğü veriye kaydedilir.</div></div>' : ''}`;
+<p class="durum">${canli ? 'Güncel' : 'Çevrimdışı kayıt'} · son güncelleme ${esc(saat(V.up))}</p></div></header>
+<nav class="nav" aria-label="Bölümler"><div class="scroll">${NAV.map(x => `<a href="#${x[0]}">${x[1]}</a>`).join('')}</div></nav>`;
   }
 
   function duyurular() {
-    const l = V.notes.map(n => `<li><time>${esc(fd(n.d))}</time><p>${esc(n.t)}</p>${duzen ? `<button class="x" data-del="notes" data-id="${esc(n.id)}">Sil</button>` : ''}</li>`).join('');
-    return bolum('duyuru', 'Duyurular', `<ul class="notes">${l || '<li class="mut">Henüz duyuru yok.</li>'}</ul>${duzen ? `<form class="add" data-form="note"><label for="n-t">Yeni duyuru</label><textarea id="n-t" name="t" rows="3" required></textarea><button>Duyuruyu ekle</button></form>` : ''}`);
+    return bolum('duyuru', 'Duyurular', `<ul class="notes">${V.notes.map(n => `<li><time>${esc(fd(n.d))}</time><p>${esc(n.t)}</p></li>`).join('') || '<li class="mut">Henüz duyuru yok.</li>'}</ul>`);
   }
 
   function program() {
@@ -125,15 +114,14 @@ ${f.plus ? `<p class="mut">${esc(f.plus)}</p>` : ''}<dl><dt>Uçuş</dt><dd>${esc
 
   function belgeler() {
     const g = Array.isArray(V.belgeler) ? V.belgeler : [];
-    return bolum('belge', 'Belgeler', `<p class="mut">Belgeler Seyfettin'in Drive klasörlerinde duruyor. Açmak için Google hesabınla klasöre erişimin olmalı.</p>
-${g.map(k => `<h3 class="bh">${esc(k.ad)}</h3><ul class="docs">${(k.dosyalar || []).map(x => `<li><a href="${link(x.url)}" target="_blank" rel="noopener">${esc(x.ad)}</a></li>`).join('') || '<li class="mut">Henüz belge yok.</li>'}</ul>${k.klasor ? `<p class="links"><a href="${link(k.klasor)}" target="_blank" rel="noopener">Klasörü Drive'da aç</a></p>` : ''}`).join('') || '<p class="mut">Henüz belge klasörü yok.</p>'}`);
+    return bolum('belge', 'Belgeler', `<p class="mut">Belgeler Seyfettin'in Drive'ında duruyor. Açmak için Google hesabınla belgeye erişimin olmalı.</p>
+${g.map(k => `<h3 class="bh">${esc(k.ad)}</h3><ul class="docs">${(k.dosyalar || []).map(x => `<li><a href="${link(x.url)}" target="_blank" rel="noopener">${esc(x.ad)}</a></li>`).join('') || '<li class="mut">Henüz belge yok.</li>'}</ul>`).join('') || '<p class="mut">Henüz belge yok.</p>'}`);
   }
 
   function isler() {
-    const l = V.todos.slice().sort((a, b) => a.done - b.done).map(t => `<li class="${t.done ? 'done' : ''}"><label><input type="checkbox" data-todo="${esc(t.id)}"${t.done ? ' checked' : ''}${duzen ? '' : ' disabled'}><span>${esc(t.t)}</span></label><span class="who">${esc(WHO[t.w] || '')}${t.due ? ' · son gün ' + esc(fd(t.due)) : ''}</span>${duzen ? `<button class="x" data-del="todos" data-id="${esc(t.id)}">Sil</button>` : ''}</li>`).join('');
+    const l = V.todos.slice().sort((a, b) => a.done - b.done).map(t => `<li class="${t.done ? 'done' : ''}"><label><input type="checkbox" disabled${t.done ? ' checked' : ''}><span>${esc(t.t)}</span></label><span class="who">${esc(WHO[t.w] || '')}${t.due ? ' · son gün ' + esc(fd(t.due)) : ''}</span></li>`).join('');
     const acik = V.todos.filter(t => !t.done).length;
-    return bolum('yapilacak', 'Yapılacaklar', `<ul class="todo">${l || '<li class="mut">Liste boş.</li>'}</ul>${duzen ? `<form class="add" data-form="todo"><label for="t-t">Yeni iş</label><input id="t-t" name="t" required>
-<div class="two"><div><label for="t-w">Kimin işi</label><select id="t-w" name="w"><option value="S">Seyfettin</option><option value="M">Mehmet abi</option><option value="H">Herkes</option></select></div><div><label for="t-d">Son gün (isteğe bağlı)</label><input id="t-d" name="due" type="date"></div></div><button>İşi ekle</button></form>` : ''}`, `<span class="mut">${acik} açık · ${V.todos.length - acik} bitti</span>`);
+    return bolum('yapilacak', 'Yapılacaklar', `<ul class="todo">${l || '<li class="mut">Liste boş.</li>'}</ul>`, `<span class="mut">${acik} açık · ${V.todos.length - acik} bitti</span>`);
   }
 
   function hesap() {
@@ -142,66 +130,48 @@ ${g.map(k => `<h3 class="bh">${esc(k.ad)}</h3><ul class="docs">${(k.dosyalar || 
     const f = od.S - pay.S, denk = Math.abs(f) < 1;
     const kim = denk ? 'Hesap denk' : (f > 0 ? 'Mehmet abi ailesinden Seyfettin ailesine' : 'Seyfettin ailesinden Mehmet abi ailesine');
     const aile = k => `<div class="card"><p class="who">${FAM[k]} · ${V.info.people[k].length} kişi</p><p>Ödediği <b>${tl(od[k])}</b></p><p>Payına düşen <b>${tl(pay[k])}</b></p><div class="bar"><i data-w="${top ? Math.round(pay[k] / top * 100) : 0}"></i></div></div>`;
-    const l = V.exp.map(e => `<li><span>${esc(e.t)}</span><span class="n">${tl(e.a)}</span><span class="m"><span>${esc(fd(e.d))}</span><span>${esc(FAM[e.by] || '')} ödedi</span><span>${esc(SPL[e.sp] || '')}</span>${duzen ? `<button class="x" data-del="exp" data-id="${esc(e.id)}">Sil</button>` : ''}</span></li>`).join('');
-    const form = duzen ? `<form class="add" data-form="exp"><label for="e-t">Yeni harcama</label><input id="e-t" name="t" placeholder="Ne için" required>
-<div class="two"><div><label for="e-a">Tutar (TL)</label><input id="e-a" name="a" inputmode="decimal" placeholder="12.500" required></div><div><label for="e-d">Tarih</label><input id="e-d" name="d" type="date" value="${bugun()}"></div>
-<div><label for="e-b">Kim ödedi</label><select id="e-b" name="by"><option value="S">Seyfettin ailesi</option><option value="M">Mehmet abi ailesi</option></select></div>
-<div><label for="e-s">Nasıl bölünsün</label><select id="e-s" name="sp">${Object.keys(SPL).map(k => `<option value="${k}">${SPL[k]}</option>`).join('')}</select></div></div><button>Harcamayı ekle</button></form>` : '';
+    const l = V.exp.map(e => `<li><span>${esc(e.t)}</span><span class="n">${tl(e.a)}</span><span class="m"><span>${esc(fd(e.d))}</span><span>${esc(FAM[e.by] || '')} ödedi</span><span>${esc(SPL[e.sp] || '')}</span></span></li>`).join('');
     return bolum('hesap', 'Harcama ve hesaplaşma', `<div class="bal"><p>${esc(kim)}</p><b>${denk ? '0 TL' : tl(Math.abs(f))}</b><p>Ortak harcamalar ${tl(top)}. Uçak ve ortak oda kişi başına (4 kişi / 2 kişi) bölünür, her aile kendi odasını öder.</p></div>
-<div class="fams">${aile('S')}${aile('M')}</div><ul class="exps">${l || '<li class="mut">Henüz harcama yok.</li>'}</ul>${form}`);
-  }
-
-  function ayak() {
-    return `<footer class="wrap foot"><p>Bu uygulamayı Seyfettin günceller. Bilgiler cihazda saklanır, internet yokken son kayıt açılır.</p>${ayar.w ? `<p><button class="btn alt" data-act="duzen">${duzen ? 'Düzenlemeyi kapat' : 'Düzenle'}</button></p>` : ''}</footer>`;
+<div class="fams">${aile('S')}${aile('M')}</div><ul class="exps">${l || '<li class="mut">Henüz harcama yok.</li>'}</ul>`);
   }
 
   function ciz() {
-    if (!V) return;
-    app.innerHTML = bas() + duyurular() + program() + ucuslar() + oteller() + belgeler() + isler() + hesap() + ayak();
+    app.innerHTML = bas() + duyurular() + program() + ucuslar() + oteller() + belgeler() + isler() + hesap() +
+      '<footer class="wrap foot"><p>Bu uygulamayı Seyfettin günceller. İnternet yokken cihazdaki son kayıt açılır.</p></footer>';
     app.querySelectorAll('[data-w]').forEach(el => { el.style.width = el.dataset.w + '%'; });
+    if (location.hash && /^#[a-z]+$/.test(location.hash)) { const el = $(location.hash.slice(1)); if (el) el.scrollIntoView(); }
   }
 
   function kurulum(not) {
     app.innerHTML = `<header class="top"><div class="wrap"><p class="kick">17–27 Ocak 2027</p><h1>Umre 1448</h1><p class="route">Aile yolculuk uygulaması</p></div></header>
 <div class="wrap kur">${not ? `<p><b>${esc(not)}</b></p>` : ''}<p>Bu uygulama, WhatsApp grubunda paylaşılan aile linkiyle açılır. Linke dokunman yeter; ya da linki aşağıya yapıştır.</p>
-<form class="add" data-form="kur"><label for="k-l">Aile linki</label><input id="k-l" name="l" autocomplete="off" autocapitalize="off" spellcheck="false" required><button>Aç</button></form></div>`;
+<p><button class="btn" data-act="pano">Kopyaladığım linki kullan</button></p>
+<form class="add" data-form="kur"><label for="k-l">ya da linki buraya yapıştır</label><input id="k-l" name="l" autocomplete="off" autocapitalize="off" spellcheck="false" required><button>Aç</button></form>
+<p class="mut">iPhone'da ana ekrana eklenen uygulama Safari'den ayrı çalışır; ilk açılışta WhatsApp'taki linki uzun basıp kopyalaman ve buradaki düğmeye basman yeter.</p></div>`;
   }
 
   /* ---------- olaylar ---------- */
-  const sayi = s => { s = String(s).replace(/\s|TL/gi, ''); if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.'); else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, ''); return parseFloat(s); };
-  const kimlik = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-
   app.addEventListener('click', e => {
     const c = e.target.closest('[data-copy]');
     if (c) { const v = c.dataset.copy; Promise.resolve().then(() => navigator.clipboard.writeText(v)).then(() => flash('Kopyalandı: ' + v), () => flash('Kopyalanamadı')); return; }
     const a = e.target.closest('[data-act]');
-    if (a && a.dataset.act === 'yenile') { yukle(); return; }
-    if (a && a.dataset.act === 'duzen') { duzen = !duzen; ciz(); if (duzen) $('duyuru').scrollIntoView(); return; }
-    const d = e.target.closest('[data-del]');
-    if (d && duzen) { const k = d.dataset.del; V[k] = V[k].filter(x => x.id !== d.dataset.id); ciz(); planla(); }
-  });
-  app.addEventListener('change', e => {
-    const t = e.target; if (!t.dataset.todo || !duzen) return;
-    const it = V.todos.find(x => x.id === t.dataset.todo); if (it) { it.done = t.checked; ciz(); planla(); }
+    if (a && a.dataset.act === 'yenile') yukle();
+    if (a && a.dataset.act === 'pano') Promise.resolve().then(() => navigator.clipboard.readText()).then(t => kodKur(t), () => flash('Pano okunamadı; linki kutuya yapıştır.'));
   });
   app.addEventListener('submit', e => {
     e.preventDefault();
-    const f = e.target, v = n => ((f.elements[n] && f.elements[n].value) || '').trim();
-    if (f.dataset.form === 'kur') { const a = linktenAyar(v('l')); if (!a) { flash('Bu link tanınmadı; WhatsApp\'taki aile linkini olduğu gibi yapıştır.'); return; } ayar = a; try { localStorage.setItem(DEPO, JSON.stringify(a)); } catch (x) { /* yok */ } yukle(); return; }
-    if (!duzen) return;
-    if (f.dataset.form === 'note') { if (!v('t')) return; V.notes.unshift({ id: 'n' + kimlik(), d: bugun(), t: v('t') }); }
-    else if (f.dataset.form === 'todo') { if (!v('t')) return; V.todos.push({ id: 't' + kimlik(), t: v('t'), w: v('w') || 'S', due: v('due'), done: false }); }
-    else if (f.dataset.form === 'exp') { const a = sayi(v('a')); if (!v('t') || !(a > 0)) { flash('Açıklama ve tutar gerekli'); return; } V.exp.unshift({ id: 'e' + kimlik(), t: v('t'), a: Math.round(a * 100) / 100, by: v('by') || 'S', sp: v('sp') || 'kisi', d: v('d') || bugun() }); }
-    else return;
-    ciz(); planla();
+    kodKur(e.target.elements.l ? e.target.elements.l.value.trim() : '');
   });
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ayar && !mesgul && !duzen && Date.now() - onbZaman > 60000) yukle(); });
+  function kodKur(metin) {
+    const k = linktenKod(metin);
+    if (!k) { flash('Bu link tanınmadı; WhatsApp\'taki aile linkini olduğu gibi kopyala.'); return; }
+    kod = k; try { localStorage.setItem(KOD, k); } catch (x) { /* yok */ }
+    yukle();
+  }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && kod && Date.now() - son > 60000) yukle(); });
 
   /* ---------- açılış ---------- */
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { /* yok */ });
-  if (!ayar) kurulum('');
-  else {
-    try { const o = JSON.parse(localStorage.getItem(ONB) || 'null'); if (o && o.v) { V = o.v; onbZaman = o.t; ciz(); } } catch (e) { /* yok */ }
-    yukle();
-  }
+  if (!kod) kurulum('');
+  else yukle();
 })();
