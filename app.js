@@ -113,7 +113,7 @@
 <button class="tile" data-git="2"><small>${esc(ucus.dir)} uçuşu</small><b>${esc(ucus.ft)} ${esc(ucus.fc)} → ${esc(ucus.tc)}</b><span>${esc(ucus.date)}</span></button>
 <button class="tile" data-git="2"><small>Otel · ${esc(otel.city)}</small><b>${esc(otel.name)}</b><span>${esc(otel.span)}</span></button>
 <button class="tile" data-git="4"><small>Yapılacaklar</small><b>${acik} iş açık</b><span>${V.todos.length - acik} iş bitti</span></button>
-<button class="tile" data-git="5"><small>Harcama</small><b>${tl(h.top)}</b><span>${V.exp.length} kalem · seyahat toplamı</span></button>
+<button class="tile" data-git="5"><small>Bütçe</small><b>${tl(butce().tahTop)}</b><span>${tl(h.top)} ödendi</span></button>
 </div>
 <div class="card pad"><h3>Duyurular</h3><ul class="notes">${notlar || '<li class="mut">Henüz duyuru yok.</li>'}</ul></div>
 <p class="durum">${canli ? 'Güncel' : 'Çevrimdışı kayıt'} · son güncelleme ${esc(saat(V.up))} · yana kaydır</p>
@@ -159,25 +159,33 @@ ${f.plus ? `<p class="mut sm">${esc(f.plus)}</p>` : ''}<dl><dt>Uçuş</dt><dd>${
   const KAT = { ucak: 'Uçak', otel: 'Otel', vize: 'Vize', ulasim: 'Ulaşım', yemek: 'Yemek', diger: 'Diğer' };
   const katBul = e => e.k && KAT[e.k] ? e.k : (/vize|sigorta/i.test(e.t) ? 'vize' : /bilet|uçu[sş]|ajet|thy|pegasus/i.test(e.t) ? 'ucak' : /oda|otel|gece/i.test(e.t) ? 'otel' : /taksi|tren|otobüs|transfer|araç/i.test(e.t) ? 'ulasim' : /yemek|kahvaltı|market|restoran/i.test(e.t) ? 'yemek' : 'diger');
 
+  function butce() {
+    const P = Array.isArray(V.plan) ? V.plan : [], ger = {}, kat = {};
+    let gerTop = 0, tahTop = 0;
+    const ek = (k, g, t) => { kat[k] = kat[k] || { g: 0, t: 0 }; kat[k].g += g; kat[k].t += t; gerTop += g; tahTop += t; };
+    V.exp.forEach(e => { if (e.p && P.some(x => x.id === e.p)) ger[e.p] = (ger[e.p] || 0) + e.a; else ek(katBul(e), e.a, e.a); });
+    const kal = P.map(x => { const g = ger[x.id] || 0, t = x.bitti ? g : Math.max(x.a, g); ek(x.k && KAT[x.k] ? x.k : 'diger', g, t); return Object.assign({}, x, { g, tah: t, dr: x.bitti || (g && g >= x.a) ? 'ok' : g ? 'kis' : 'plan' }); });
+    return { kal, kat, gerTop, tahTop };
+  }
+
   function hesap() {
-    const h = hesapla(), denk = Math.abs(h.f) < 1, I = V.info;
-    const kisi = I.people.S.length + I.people.M.length;
-    const kat = {}; V.exp.forEach(e => { const k = katBul(e); kat[k] = (kat[k] || 0) + e.a; });
-    const plan = []; I.hotels.filter(x => x.status !== 'ok').forEach(x => { const t = x.rooms.reduce((a, r) => a + (r.price || 0), 0); if (t) plan.push([x.city + ' oteli', t]); });
-    I.flights.filter(f => f.status !== 'ok' && f.price).forEach(f => plan.push([f.dir + ' uçuşu', f.price]));
-    const planTop = plan.reduce((a, x) => a + x[1], 0), tahmini = h.top + planTop;
+    const h = hesapla(), B = butce(), denk = Math.abs(h.f) < 1, I = V.info;
+    const kisi = I.people.S.length + I.people.M.length, oran = B.tahTop ? Math.min(100, B.gerTop / B.tahTop * 100) : 0;
     const gece = I.hotels.reduce((a, x) => a + (parseInt((x.span.match(/(\d+)\s*gece/) || [])[1], 10) || 0), 0);
-    const sira = Object.keys(kat).sort((a, b) => kat[b] - kat[a]);
-    const seg = sira.map(k => `<i class="k-${k}" data-w="${h.top ? (kat[k] / h.top * 100).toFixed(1) : 0}"></i>`).join('');
-    const lej = sira.map(k => `<li><span class="dot k-${k}"></span>${KAT[k]}<b>${tl(kat[k])}</b><small>%${h.top ? Math.round(kat[k] / h.top * 100) : 0}</small></li>`).join('');
-    const kim = denk ? 'Aileler arası hesap denk' : (h.f > 0 ? 'Mehmet abi ailesi → Seyfettin ailesi' : 'Seyfettin ailesi → Mehmet abi ailesi');
+    const sira = Object.keys(B.kat).sort((a, b) => B.kat[b].t - B.kat[a].t);
+    const katL = sira.map(k => { const c = B.kat[k]; return `<li><div class="kr"><span class="dot k-${k}"></span><b>${KAT[k]}</b><span class="n">${tl(c.g)} <small>/ ${tl(c.t)}</small></span></div><div class="pb"><i class="k-${k}" data-w="${c.t ? Math.min(100, c.g / c.t * 100).toFixed(1) : 0}"></i></div></li>`; }).join('');
+    const DR = { ok: ['ok', 'Ödendi'], kis: ['kis', 'Kısmen'], plan: ['todo', 'Plan'] };
+    const kalL = B.kal.slice().sort((a, b) => ({ kis: 0, plan: 1, ok: 2 })[a.dr] - ({ kis: 0, plan: 1, ok: 2 })[b.dr] || b.tah - a.tah).map(x => `<li><span>${esc(x.t)}</span><span class="n">${tl(x.dr === 'ok' ? x.g : x.a)}</span><span class="m"><span class="chip ${DR[x.dr][0]}">${DR[x.dr][1]}</span> ${esc(KAT[x.k] || 'Diğer')} · ${esc(SPL[x.sp] || '')}${x.dr === 'kis' ? ` · ödenen ${tl(x.g)}, kalan ${tl(x.a - x.g)}` : ''}${x.dr === 'ok' && Math.abs(x.g - x.a) >= 1 ? ` · plan ${tl(x.a)}` : ''}</span></li>`).join('');
+    const kim = denk ? 'Hesap denk' : (h.f > 0 ? 'Mehmet abi ailesi → Seyfettin ailesi' : 'Seyfettin ailesi → Mehmet abi ailesi');
     const aile = k => `<div class="card pad"><p class="who">${FAM[k]} · ${I.people[k].length} kişi</p><p class="sm">Ödediği <b>${tl(h.od[k])}</b></p><p class="sm">Payı <b>${tl(h.pay[k])}</b></p><div class="bar"><i data-w="${h.top ? Math.round(h.pay[k] / h.top * 100) : 0}"></i></div></div>`;
     const l = V.exp.map(e => `<li><span>${esc(e.t)}</span><span class="n">${tl(e.a)}</span><span class="m">${esc(fd(e.d))} · ${esc(KAT[katBul(e)])} · ${esc(FAM[e.by] || '')} ödedi · ${esc(SPL[e.sp] || '')}</span></li>`).join('');
-    return sayfa('hesap', 'Hesap', `<div class="bal"><p>Seyahatin toplam harcaması</p><b>${tl(h.top)}</b><p class="sm">${V.exp.length} kalem ödendi${planTop ? ` · planlananlarla birlikte tahmini <strong>${tl(tahmini)}</strong>` : ''}</p>
-<div class="st"><div><small>Kişi başı</small><b>${tl(h.top / kisi)}</b><span>${kisi} kişi</span></div><div><small>Kişi başı tahmini</small><b>${tl(tahmini / kisi)}</b><span>tüm yolculuk</span></div>${gece ? `<div><small>Gecelik konaklama</small><b>${tl((kat.otel || 0) / Math.max(1, I.hotels.filter(x => x.status === 'ok').reduce((a, x) => a + (parseInt((x.span.match(/(\d+)\s*gece/) || [])[1], 10) || 0), 0)))}</b><span>ödenen otel / gece</span></div><div><small>Toplam gece</small><b>${gece}</b><span>Medine + Mekke</span></div>` : ''}</div></div>
-<div class="card pad"><h3>Harcama dağılımı</h3><div class="stk">${seg}</div><ul class="lej">${lej || '<li class="mut">Henüz harcama yok.</li>'}</ul>${plan.length ? `<p class="sec-t" style="padding:12px 0 4px">Henüz ödenmedi</p><ul class="lej">${plan.map(x => `<li><span class="dot pl"></span>${esc(x[0])}<b>${tl(x[1])}</b><small>plan</small></li>`).join('')}</ul>` : ''}${I.flights.some(f => f.status !== 'ok' && !f.price) ? '<p class="mut sm">Dönüş bileti fiyatı belli olunca tahmine eklenecek.</p>' : ''}</div>
-<p class="sec-t">Aileler arası hesap</p><div class="card pad"><p class="sm mut">${esc(kim)}</p><p class="due">${denk ? '0 TL' : tl(Math.abs(h.f))}</p><p class="mut sm">Uçak ve ortak oda kişi başına (4 kişi / 2 kişi) bölünür, her aile kendi odasını öder.</p></div>
-<div class="fams">${aile('S')}${aile('M')}</div><div class="card pad"><h3>Harcamalar</h3><ul class="exps">${l || '<li class="mut">Henüz harcama yok.</li>'}</ul></div>`);
+    return sayfa('hesap', 'Hesap', `<div class="bal"><p>Tahmini seyahat bütçesi</p><b>${tl(B.tahTop)}</b>
+<div class="gb"><i data-w="${oran.toFixed(1)}"></i></div><p class="sm">Gerçekleşen <strong>${tl(B.gerTop)}</strong> · %${Math.round(oran)}</p>
+<div class="st"><div><small>Kişi başı tahmini</small><b>${tl(B.tahTop / kisi)}</b><span>${kisi} kişi</span></div><div><small>Kişi başı ödenen</small><b>${tl(B.gerTop / kisi)}</b><span>şu ana kadar</span></div><div><small>Kalan ödeme</small><b>${tl(B.tahTop - B.gerTop)}</b><span>tahmini</span></div><div><small>Konaklama</small><b>${gece} gece</b><span>Medine + Mekke</span></div></div></div>
+<div class="card pad"><h3>Kategoriler</h3><p class="mut sm">Gerçekleşen / tahmini</p><ul class="kat">${katL || '<li class="mut">Henüz plan yok.</li>'}</ul></div>
+${B.kal.length ? `<div class="card pad"><h3>Bütçe kalemleri</h3><ul class="exps">${kalL}</ul>${V.planNot ? `<p class="mut sm" style="margin-top:8px">${esc(V.planNot)}</p>` : ''}</div>` : ''}
+<p class="sec-t">Aileler arası hesap</p><div class="card pad"><p class="sm mut">${esc(kim)}</p><p class="due">${denk ? '0 TL' : tl(Math.abs(h.f))}</p><p class="mut sm">Ödenen harcamalara göre. Uçak ve ortak giderler kişi başına (4 kişi / 2 kişi) bölünür, her aile kendi odasını öder.</p></div>
+<div class="fams">${aile('S')}${aile('M')}</div><div class="card pad"><h3>Gerçekleşen harcamalar</h3><ul class="exps">${l || '<li class="mut">Henüz harcama yok.</li>'}</ul></div>`);
   }
 
   function ciz() {

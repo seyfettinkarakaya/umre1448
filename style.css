@@ -99,3 +99,8 @@ dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:10p
 .lej{list-style:none;padding:0}.lej li{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:15px}.lej li:first-child{border-top:0}.lej b{white-space:nowrap}.lej small{color:var(--mut);font-size:12px;min-width:34px;text-align:end}
 .dot{width:10px;height:10px;border-radius:3px}.k-ucak{background:#2a7f62}.k-otel{background:#c8961f}.k-ulasim{background:#4f7fbf}.k-yemek{background:#b5524a}.k-vize{background:#7a5aa8}.k-diger{background:#8a8f8c}.dot.pl{background:none;border:2px dashed var(--mut)}
 .due{font-size:26px;font-weight:700;line-height:1.2;margin:2px 0 4px}
+.gb{height:8px;border-radius:4px;background:rgba(255,255,255,.15);margin:10px 0 6px;overflow:hidden}.gb i{display:block;height:100%;width:0;background:var(--gold);border-radius:4px}
+.kat{list-style:none;padding:0;margin-top:6px}.kat li{padding:10px 0;border-top:1px solid var(--line)}.kat li:first-child{border-top:0}
+.kr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center}.kr .n{font-weight:700;white-space:nowrap;font-size:15px}.kr small{color:var(--mut);font-weight:600}
+.pb{height:6px;border-radius:3px;background:var(--line);margin-top:8px;overflow:hidden}.pb i{display:block;height:100%;width:0;border-radius:3px}
+.chip.kis{background:#e6eefa;color:#2f5f9e}@media (prefers-color-scheme:dark){.chip.kis{background:#1b2a40;color:#9cc0f0}}.exps .m .chip{font-size:11px;padding:2px 8px;margin-right:4px}
