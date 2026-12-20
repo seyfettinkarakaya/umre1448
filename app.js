@@ -278,7 +278,7 @@ ${(f.notes || []).length ? `<details class="dt2"><summary>Bagaj ve notlar</summa
   }
 
   function hesap() {
-    const h = hesapla(), B = butce(), denk = Math.abs(h.f) < 1, I = V.info;
+    const B = butce();
     const kisi = kisiler().length, oran = B.tahTop ? Math.min(100, B.gerTop / B.tahTop * 100) : 0;
     const sira = Object.keys(B.kat).sort((a, b) => B.kat[b].t - B.kat[a].t);
     const seg = sira.map(k => `<i class="k-${k}" data-w="${B.tahTop ? (B.kat[k].t / B.tahTop * 100).toFixed(1) : 0}"></i>`).join('');
@@ -286,14 +286,11 @@ ${(f.notes || []).length ? `<details class="dt2"><summary>Bagaj ve notlar</summa
     const grup = sira.map(k => { const c = B.kat[k], l = B.kal.filter(x => (x.k && KAT[x.k] ? x.k : 'diger') === k);
       return `<details class="kg"><summary><span class="dot k-${k}"></span><span class="kn"><b>${KAT[k]}</b><small>${tl(c.g)} ödendi</small></span><span class="n">${tl(c.t)}</span></summary><div class="pb"><i class="k-${k}" data-w="${c.t ? Math.min(100, c.g / c.t * 100).toFixed(1) : 0}"></i></div>
 <ul class="kl">${l.map(x => `<li><span>${esc(x.t)}</span><span class="n">${tl(x.dr === 'ok' ? x.g : x.a)}</span><span class="m"><span class="chip ${DR[x.dr][0]}">${DR[x.dr][1]}</span>${esc(SPL[x.sp] || '')}${x.dr === 'kis' ? ` · kalan ${tl(x.a - x.g)}` : ''}</span></li>`).join('')}</ul></details>`; }).join('');
-    const kim = denk ? 'Hesap denk' : (h.f > 0 ? 'Mehmet abi ailesi, Seyfettin ailesine' : 'Seyfettin ailesi, Mehmet abi ailesine');
     return sayfa('hesap', 'Hesap', `<section class="bal"><p>Tahmini seyahat bütçesi</p><b>${tl(B.tahTop)}</b>
 <div class="gb"><i data-w="${oran.toFixed(1)}"></i></div><p class="gbn"><span>Ödenen <strong>${tl(B.gerTop)}</strong></span><span>%${Math.round(oran)}</span></p>
 <div class="st"><div><small>Kişi başı</small><b>${tl(B.tahTop / kisi)}</b></div><div><small>Kalan ödeme</small><b>${tl(B.tahTop - B.gerTop)}</b></div></div></section>
 <section class="card pad"><h3>Kategoriler</h3><div class="stk">${seg}</div><div class="kgs">${grup}</div>${V.planNot ? `<p class="mut sm">${esc(V.planNot)}</p>` : ''}</section>
-<details class="card aile"><summary><span><b>Aileler arası hesap</b><small>Ödenen harcamalara göre</small></span>${ikon('ok')}</summary><div class="pad">
-<table class="at"><thead><tr><th></th><th>Ödediği</th><th>Payı</th></tr></thead><tbody>${['S', 'M'].map(k => `<tr><th>${FAM[k]}<small>${I.people[k].length} kişi</small></th><td>${tl(h.od[k])}</td><td>${tl(h.pay[k])}</td></tr>`).join('')}</tbody></table>
-<p class="sonuc">${denk ? 'Hesap denk' : `${esc(kim)} <b>${tl(Math.abs(h.f))}</b>`}</p><p class="mut sm">Uçak ve ortak giderler kişi başına bölünür, her aile kendi odasını öder.</p></div></details>`);
+`);
   }
 
   /* ---------- taksi kartı ---------- */
