@@ -1,6 +1,6 @@
 /* Kabuk önce ağdan gelir, internet yoksa önbellekten açılır.
  * Şifreli veriye (veri.enc.json) dokunulmaz: her açılışta ağdan gelir; internet yoksa uygulama cihazdaki son kopyayı kullanır. */
-const SURUM = 'umre1448-kabuk-18';
+const SURUM = 'umre1448-kabuk-19';
 const KABUK = ['./', 'index.html', 'style.css', 'app.js', 'ibadet-veri.js', 'araclar.js', 'fonts/amiri-400.woff2', 'fonts/amiri-700.woff2', 'fonts/nunito-800.woff2', 'fonts/nunito-800-ext.woff2', 'fonts/nunito-700.woff2', 'fonts/nunito-700-ext.woff2', 'gorseller/deve.svg', 'gorseller/desen.svg', 'gorseller/balon.svg', 'gorseller/oy-yildiz.svg', 'gorseller/ad-ihram.svg', 'gorseller/ad-telbiye.svg', 'gorseller/ad-tavaf.svg', 'gorseller/ad-zemzem.svg', 'gorseller/ad-say.svg', 'gorseller/ad-tiras.svg', 'manifest.webmanifest', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png',
   'gorseller/kabe.svg', 'gorseller/nebevi.svg', 'gorseller/otel-medine.svg', 'gorseller/otel-mekke.svg', 'gorseller/kuba.svg', 'gorseller/uhud.svg', 'gorseller/kibleteyn.svg', 'gorseller/hira.svg', 'gorseller/sevr.svg', 'gorseller/arafat.svg', 'gorseller/muzdelife.svg', 'gorseller/mina.svg', 'gorseller/mescit.svg'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(SURUM).then(c => c.addAll(KABUK.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())); });
