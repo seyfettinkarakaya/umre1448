@@ -145,7 +145,7 @@
         if (h) { const r = h.rooms.find(r => aile === 'H' ? /herkes/i.test(r.who) : (aile === 'S' ? /seyfettin/i : /mehmet/i).test(r.who) && bas.includes(String(r.dates).split(' ')[0].split('–')[0])); if (r && r.rez) kod = r.rez; }
       }
       if (tur === 'ucak') { const m = ad.match(/\(([A-Z0-9]{5,8})\)/); kod = m ? m[1] : ''; bas = bas.replace(/\s*\([A-Z0-9]{5,8}\)/, ''); alt = 'Uçak bileti · 6 yolcu'; aile = 'H'; }
-      out[tur].push({ bas, alt, url: x.url, kod, aile, tur });
+      out[tur].push({ bas, alt, url: x.url, kod, aile, tur, dosya: x.dosya || '', boyut: Number(x.boyut) || 0 });
     }));
     return out;
   }
@@ -210,7 +210,7 @@ ${acik.length ? `<section class="card pad"><div class="row"><h3>Eksikler</h3><sp
     const cipler = `<div class="kcip" role="group" aria-label="Kimin belgeleri">${['', ...K].map(k => `<button data-act="kisi" data-k="${esc(k)}"${k === sec ? ' aria-pressed="true"' : ''}>${k ? esc(k.split(' ')[0]) : 'Herkes'}</button>`).join('')}</div>`;
     const tum = Object.values(B).flat(), say = tum.filter(x => yerel.has(did(x.url))).length;
     const indir = `<section class="card pad indir"><div class="row"><h3>İnternetsiz kullanım</h3><span class="say${say >= tum.length && tum.length ? ' tam' : ''}">${say}/${tum.length}</span></div>
-<p class="sm">Belgeyi önce Drive'dan telefonuna indir, sonra yanındaki <b>Kaydet</b>'e basıp o dosyayı seç. Bundan sonra internetsiz açılır.</p>
+<p class="sm">Belgeleri Drive'dan telefonuna indir. Sonra aşağıdaki düğmeye basıp indirdiklerinin hepsini birden seç; uygulama hangisinin hangi belge olduğunu kendisi bulur.</p>${say < tum.length ? `<button class="btn genis" data-act="toplu">${ikon('indir')}<span>İndirdiğim belgeleri seç</span></button>` : ''}
 <p class="kilit">${ikon('kilit')}<span>Belge yalnız bu telefonda durur, hiçbir yere gönderilmez. Her telefon kendi belgelerini ayrı kaydeder.</span></p>${say ? '<button class="lnk" data-act="temizle">Bu telefondaki kayıtları sil</button>' : ''}</section>`;
     let govde;
     if (sec) {
@@ -339,12 +339,28 @@ ${(f.notes || []).length ? `<details class="dt2"><summary>Bagaj ve notlar</summa
     if (a && a.dataset.act === 'yer') { progSek = 'yer'; yeniden(2); const z = V.info.ziyaret.findIndex(y => y.ad === a.dataset.ad), el = $('yer-' + z); if (el) { el.querySelector('details').open = true; el.scrollIntoView({ block: 'center' }); } }
     if (a && a.dataset.act === 'taksi') taksi(Number(a.dataset.i));
     if (a && a.dataset.act === 'kaydet') { secilecek = a.dataset.k; const f = $('dosya'); f.value = ''; f.click(); }
+    if (a && a.dataset.act === 'toplu') { const f = $('dosyalar'); f.value = ''; f.click(); }
     if (a && a.dataset.act === 'ac') belgeAc(a.dataset.k, a.dataset.ad);
     if (a && a.dataset.act === 'temizle') { if (confirm('Bu telefona kaydedilen tüm belgeler silinsin mi? Drive\'daki asılları etkilenmez.')) bTemizle().then(yerelOku).then(() => { yeniden(1); flash('Telefondaki kayıtlar silindi'); }); }
     if (a && a.dataset.act === 'pano') Promise.resolve().then(() => navigator.clipboard.readText()).then(t => kodKur(t), () => flash('Pano okunamadı; linki kutuya yapıştır.'));
   });
   document.addEventListener('click', e => { const k = e.target.closest('.tk [data-act="kapat"]') || (e.target.classList && e.target.classList.contains('tk') ? e.target : null); if (k) document.querySelector('.tk').remove(); });
   function yeniden(i) { const pg = $('pager'), y = pg ? pg.children[i].scrollTop : 0; ciz(); const p2 = $('pager'); if (p2) p2.children[i].scrollTop = y; }
+  const norm = t => trk(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\.(pdf|jpe?g|png|heic|webp)$/i, '').replace(/\s*\(\d+\)$/, '').replace(/[^a-z0-9]+/g, '');
+  const uygun = f => /^(application\/pdf|image\/)/.test(f.type || '') || /\.(pdf|jpe?g|png|heic|webp)$/i.test(f.name);
+  document.addEventListener('change', async e => {
+    if (e.target.id !== 'dosyalar') return;
+    const fs = Array.from(e.target.files || []); if (!fs.length) return;
+    const tum = Object.values(belgeListe()).flat(); let ok = 0; const bos = [];
+    for (const f of fs) {
+      const x = tum.find(y => y.boyut && y.boyut === f.size) || tum.find(y => y.dosya && norm(y.dosya) === norm(f.name));
+      if (!x || !uygun(f) || f.size > 40 * 1024 * 1024) { bos.push(f.name); continue; }
+      try { await bKoy(did(x.url), { blob: f, ad: f.name, tip: f.type || (/\.pdf$/i.test(f.name) ? 'application/pdf' : 'image/jpeg'), t: Date.now() }); ok++; } catch (er) { bos.push(f.name); }
+    }
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { /* yok */ });
+    await yerelOku(); yeniden(1);
+    flash(`${ok} belge telefona kaydedildi.${bos.length ? ` ${bos.length} dosya eşleşmedi; onları belgenin yanındaki Kaydet ile ekle.` : ''}`);
+  });
   document.addEventListener('change', e => {
     if (e.target.id !== 'dosya' || !secilecek) return;
     const f = e.target.files && e.target.files[0]; if (!f) return;

@@ -1,6 +1,6 @@
 /* Kabuk önce ağdan gelir, internet yoksa önbellekten açılır.
  * Şifreli veriye (veri.enc.json) dokunulmaz: her açılışta ağdan gelir; internet yoksa uygulama cihazdaki son kopyayı kullanır. */
-const SURUM = 'umre1448-kabuk-11';
+const SURUM = 'umre1448-kabuk-12';
 const KABUK = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png',
   'gorseller/kabe.svg', 'gorseller/nebevi.svg', 'gorseller/otel-medine.svg', 'gorseller/otel-mekke.svg', 'gorseller/kuba.svg', 'gorseller/uhud.svg', 'gorseller/kibleteyn.svg', 'gorseller/hira.svg', 'gorseller/sevr.svg', 'gorseller/arafat.svg', 'gorseller/muzdelife.svg', 'gorseller/mina.svg', 'gorseller/mescit.svg'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(SURUM).then(c => c.addAll(KABUK.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())); });
