@@ -208,6 +208,7 @@
 <div class="ov"><div class="top"><div><p class="ttl">Umre 1448</p><p class="dt">${esc(I.dates.split(' · ').slice(0, 2).join(' · '))}</p></div><button class="yen" data-act="yenile" aria-label="Yenile">${ikon('yenile')}</button></div>
 <div><p class="big">${esc(buyuk)}</p><p class="sub">${esc(alt)}</p></div></div></div>
 ${bugunKart}
+${window.ARAC ? window.ARAC.ozet(I, c) : ''}
 ${!yolda && t < ilk ? `<section class="card pad"><div class="row"><h3>Hazırlık</h3><button class="lnk" data-git="${SY.belge}">Belgeler ›</button></div><div class="hzs">${hz}</div></section>` : ''}
 ${yolda ? otelK + ucusK : ucusK + otelK}
 ${acik.length ? `<section class="card pad"><div class="row"><h3>Eksikler</h3><span class="say">${acik.length}</span></div><ul class="eks">${eks}</ul>${acik.length > 5 ? `<p class="mut sm">+${acik.length - 5} iş daha</p>` : ''}</section>` : ''}
@@ -261,6 +262,7 @@ ${B.diger.length ? bolum('Diğer', B.diger.length, B.diger.length, B.diger.map(s
     return sesler.sort((x, y) => SES_PUAN(y) - SES_PUAN(x))[0] || null;
   }
   if ('speechSynthesis' in window) { speechSynthesis.getVoices(); speechSynthesis.addEventListener && speechSynthesis.addEventListener('voiceschanged', () => speechSynthesis.getVoices()); }
+  window.UMRE_OKU = (m, d, k) => oku(m, d, k);
   function oku(metin, dil, anahtar) {
     if (!('speechSynthesis' in window)) { flash('Bu telefonda sesli okuma yok.'); return; }
     const calisiyor = speechSynthesis.speaking || speechSynthesis.pending;
