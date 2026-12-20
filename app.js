@@ -248,6 +248,33 @@ ${B.diger.length ? bolum('Diğer', B.diger.length, B.diger.length, B.diger.map(s
   }
 
   /* ---------- İbadet rehberi ---------- */
+  // Sesli okuma: telefondaki en doğal sesi seç, cümle cümle oku, ikinci dokunuşta dur
+  let okuyan = '', sesIpucu = false;
+  const SES_PUAN = v => (/premium/i.test(v.name) ? 40 : 0) + (/enhanced|geli[sş]mi[sş]|geli[sş]tirilmi[sş]|neural|natural|do[gğ]al/i.test(v.name) ? 25 : 0) + (/siri/i.test(v.name) ? 20 : 0) + (/yelda|cem|maged|tarik|laila|majed/i.test(v.name) ? 8 : 0) + (/google/i.test(v.name) ? 6 : 0) + (v.localService ? 2 : 0) + (/compact|kompakt|espeak/i.test(v.name) ? -30 : 0);
+  function enIyiSes(dil) {
+    const sesler = (speechSynthesis.getVoices() || []).filter(v => (v.lang || '').toLowerCase().replace('_', '-').startsWith(dil));
+    return sesler.sort((x, y) => SES_PUAN(y) - SES_PUAN(x))[0] || null;
+  }
+  if ('speechSynthesis' in window) { speechSynthesis.getVoices(); speechSynthesis.addEventListener && speechSynthesis.addEventListener('voiceschanged', () => speechSynthesis.getVoices()); }
+  function oku(metin, dil, anahtar) {
+    if (!('speechSynthesis' in window)) { flash('Bu telefonda sesli okuma yok.'); return; }
+    const calisiyor = speechSynthesis.speaking || speechSynthesis.pending;
+    speechSynthesis.cancel();
+    if (calisiyor && okuyan === anahtar) { okuyan = ''; return; }
+    okuyan = anahtar;
+    const ses = enIyiSes(dil);
+    if (dil === 'tr') metin = metin.replace(/\bHz\.\s*/g, 'Hazreti ').replace(/\(s\.a\.v\.\)|\(sav\)/gi, '');
+    const parcalar = dil === 'tr' ? (metin.match(/[^.!?…]+[.!?…]*\s*/g) || [metin]) : [metin];
+    parcalar.map(p => p.trim()).filter(Boolean).forEach((p, i, hepsi) => {
+      const u = new SpeechSynthesisUtterance(p);
+      u.lang = ses ? ses.lang : (dil === 'tr' ? 'tr-TR' : 'ar-SA');
+      if (ses) u.voice = ses;
+      u.rate = dil === 'tr' ? 0.95 : 0.85; u.pitch = 1;
+      if (i === hepsi.length - 1) u.onend = () => { if (okuyan === anahtar) okuyan = ''; };
+      speechSynthesis.speak(u);
+    });
+    if ((!ses || SES_PUAN(ses) < 20) && !sesIpucu && (sesIpucu = true)) flash(dil === 'tr' ? 'Daha doğal ses için: Ayarlar › Erişilebilirlik › Sesli İçerik › Sesler › Türkçe' : 'Daha doğal ses için Ayarlar › Erişilebilirlik › Sesli İçerik › Sesler › Arapça');
+  }
   let ibSek = 'rehber', cSek = '', tavafSay = 0, sayTur = 0, quizI = 0, quizP = 0, quizCevap = -1, telI = 0, kutla = '';
   const yukleJ = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || d); } catch (e) { return JSON.parse(d); } };
   const rozet = yukleJ('umre1448.rozet', '[]'), yildiz = yukleJ('umre1448.yildiz', '{}');
@@ -464,8 +491,8 @@ ${(f.notes || []).length ? `<details class="dt2"><summary>Bagaj ve notlar</summa
     if (a && a.dataset.act === 'qsonraki') { quizI++; quizCevap = -1; kutla = ''; yeniden(SY.cocuk); }
     if (a && a.dataset.act === 'qsifir') { quizI = 0; quizP = 0; quizCevap = -1; yeniden(SY.cocuk); }
     if (a && a.dataset.act === 'rozet') { const k = a.dataset.k, i = rozet.indexOf(k); if (i < 0) { rozet.push(k); yay('r'); } else rozet.splice(i, 1); try { localStorage.setItem('umre1448.rozet', JSON.stringify(rozet)); } catch (x) { /* yok */ } yildizVer('rozet', rozet.length); yeniden(SY.cocuk); }
-    if (a && a.dataset.act === 'hdinle') { const h = window.IBADET.hikayeler[Number(a.dataset.i)]; if (h && 'speechSynthesis' in window) { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(h.ad + '. ' + h.cocuk); u.lang = 'tr-TR'; u.rate = 0.9; speechSynthesis.speak(u); } else flash('Bu telefonda sesli okuma yok.'); }
-    if (a && a.dataset.act === 'seslen') { const d = window.IBADET.dualar[a.dataset.k]; if (d && 'speechSynthesis' in window) { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(d.ar); u.lang = 'ar-SA'; u.rate = 0.8; speechSynthesis.speak(u); } else flash('Bu telefonda sesli okuma yok.'); }
+    if (a && a.dataset.act === 'hdinle') { const h = window.IBADET.hikayeler[Number(a.dataset.i)]; if (h) oku(h.ad + '. ' + h.cocuk, 'tr', 'h' + a.dataset.i); }
+    if (a && a.dataset.act === 'seslen') { const d = window.IBADET.dualar[a.dataset.k]; if (d) oku(d.ar, 'ar', 'd' + a.dataset.k); }
     if (a && a.dataset.act === 'psek') { progSek = a.dataset.s; yeniden(SY.plan); }
     if (a && a.dataset.act === 'yer') { progSek = 'yer'; yeniden(SY.plan); const z = V.info.ziyaret.findIndex(y => y.ad === a.dataset.ad), el = $('yer-' + z); if (el) { el.querySelector('details').open = true; el.scrollIntoView({ block: 'center' }); } }
     if (a && a.dataset.act === 'taksi') taksi(Number(a.dataset.i));
