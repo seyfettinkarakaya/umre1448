@@ -44,10 +44,17 @@
     bulut: '<path d="M3 3l18 18M8 8a5 5 0 0 0-1 9.8h10M15.5 7.4A5 5 0 0 1 19 12a4 4 0 0 1-.6 5.4"/>',
     tik: '<path d="M5 12.5l4.5 4.5L19 7"/>',
     kilit: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+    ibadet: '<path d="M5 8l7-4 7 4v11H5z"/><path d="M5 11h14"/><path d="M10 19v-4h4v4"/>',
+    ses: '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/>',
+    kitap: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/>',
+    yasak: '<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>',
+    bilgi: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',
+    yildiz: '<path d="M12 3l2.6 5.5 6 .8-4.4 4.2 1.1 6L12 16.6 6.7 19.5l1.1-6L3.4 9.3l6-.8z"/>',
     yenile: '<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>'
   };
   const ikon = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IK[k]}</svg>`;
-  const SEKME = [['ozet', 'Özet'], ['belge', 'Belgeler'], ['plan', 'Program'], ['yol', 'Yolculuk'], ['hesap', 'Hesap']];
+  const SEKME = [['ozet', 'Özet'], ['ibadet', 'İbadet'], ['belge', 'Belgeler'], ['plan', 'Program'], ['yol', 'Yolculuk'], ['hesap', 'Hesap']];
+  const SY = Object.fromEntries(SEKME.map((x, i) => [x[0], i]));
 
   let kod = kodOku(), V = null, sonMetin = '', canli = false, ft = null, son = 0, aktif = 0;
 
@@ -175,12 +182,12 @@
     const sonraki = yolda && t >= '2027-01-18' ? I.flights[I.flights.length - 1] : ucus;
     const otel = I.hotels.find(h => h.city === (c === 'mek' ? 'Mekke' : 'Medine')) || I.hotels[0], oi = I.hotels.indexOf(otel);
     const H = hazirlik();
-    const hz = H.map(x => `<button class="hz${x[2] >= x[3] ? ' tam' : ''}" data-git="1"><span>${ikon(x[0])}</span><b>${x[2]}/${x[3]}</b><small>${x[1]}</small></button>`).join('');
+    const hz = H.map(x => `<button class="hz${x[2] >= x[3] ? ' tam' : ''}" data-git="${SY.belge}"><span>${ikon(x[0])}</span><b>${x[2]}/${x[3]}</b><small>${x[1]}</small></button>`).join('');
     const acik = V.todos.filter(x => !x.done);
     const eks = acik.slice(0, 5).map(x => `<li><span class="kim k${esc(x.w)}">${esc(WHO[x.w] || '')}</span><p>${esc(x.t)}${x.due ? ` <small>son gün ${esc(fd(x.due))}</small>` : ''}</p></li>`).join('');
     const notlar = V.notes.slice(0, 3).map(n => `<li><time>${esc(fd(n.d))}</time><p>${esc(n.t)}</p></li>`).join('');
-    const bugunKart = gun ? `<section class="card pad bugun"><div class="row"><h3>Bugünün programı</h3><span class="chip ${gun.c}">${SEHIR[gun.c]}</span></div><ol class="tl">${gun.i.map(s => { const [h, m] = saatAyir(s); return h ? `<li><time>${esc(h)}</time><p>${esc(m)}</p></li>` : `<li class="nt"><p>${esc(m)}</p></li>`; }).join('')}</ol><button class="lnk" data-git="2">Tüm program ›</button></section>` : '';
-    const ucusK = `<button class="bp mini" data-git="3"><div class="bp-u"><small>${esc(sonraki.dir)} uçuşu · ${esc(sonraki.date)}</small>${cip(sonraki.status)}</div>
+    const bugunKart = gun ? `<section class="card pad bugun"><div class="row"><h3>Bugünün programı</h3><span class="chip ${gun.c}">${SEHIR[gun.c]}</span></div><ol class="tl">${gun.i.map(s => { const [h, m] = saatAyir(s); return h ? `<li><time>${esc(h)}</time><p>${esc(m)}</p></li>` : `<li class="nt"><p>${esc(m)}</p></li>`; }).join('')}</ol><button class="lnk" data-git="${SY.plan}">Tüm program ›</button></section>` : '';
+    const ucusK = `<button class="bp mini" data-git="${SY.yol}"><div class="bp-u"><small>${esc(sonraki.dir)} uçuşu · ${esc(sonraki.date)}</small>${cip(sonraki.status)}</div>
 <div class="bp-l"><div><b>${esc(sonraki.fc)}</b><span>${esc(sonraki.ft)}</span></div><i>${ikon('yol')}</i><div class="r"><b>${esc(sonraki.tc)}</b><span>${esc(sonraki.tt)}</span></div></div>
 <div class="bp-a"><span>${esc(sonraki.no)}</span>${sonraki.pnr ? `<span class="pnr">PNR <b>${esc(sonraki.pnr)}</b></span>` : ''}</div></button>`;
     const otelK = `<section class="card otk ${otel.city === 'Mekke' ? 'mek' : 'med'}"><div class="pad"><small class="eb">${yolda ? 'Bu gece' : 'İlk otel'} · ${esc(otel.city)}</small><h3>${esc(otel.name)}</h3><p class="mut">${esc(otel.span)}</p>
@@ -190,7 +197,7 @@
 <div class="ov"><div class="top"><div><p class="ttl">Umre 1448</p><p class="dt">${esc(I.dates.split(' · ').slice(0, 2).join(' · '))}</p></div><button class="yen" data-act="yenile" aria-label="Yenile">${ikon('yenile')}</button></div>
 <div><p class="big">${esc(buyuk)}</p><p class="sub">${esc(alt)}</p></div></div></div>
 ${bugunKart}
-${!yolda && t < ilk ? `<section class="card pad"><div class="row"><h3>Hazırlık</h3><button class="lnk" data-git="1">Belgeler ›</button></div><div class="hzs">${hz}</div></section>` : ''}
+${!yolda && t < ilk ? `<section class="card pad"><div class="row"><h3>Hazırlık</h3><button class="lnk" data-git="${SY.belge}">Belgeler ›</button></div><div class="hzs">${hz}</div></section>` : ''}
 ${yolda ? otelK + ucusK : ucusK + otelK}
 ${acik.length ? `<section class="card pad"><div class="row"><h3>Eksikler</h3><span class="say">${acik.length}</span></div><ul class="eks">${eks}</ul>${acik.length > 5 ? `<p class="mut sm">+${acik.length - 5} iş daha</p>` : ''}</section>` : ''}
 <section class="card pad"><h3>Duyurular</h3><ul class="notes">${notlar || '<li class="mut">Henüz duyuru yok.</li>'}</ul></section>
@@ -227,6 +234,76 @@ ${bolum('Pasaportlar', B.pasaport.length, K.length, kisiBol(B.pasaport, 'pasapor
 ${B.diger.length ? bolum('Diğer', B.diger.length, B.diger.length, B.diger.map(satir).join('')) : ''}`;
     }
     return sayfa('belge', 'Belgeler', govde, `${belgeSay()} belge`);
+  }
+
+  /* ---------- İbadet rehberi ---------- */
+  let ibSek = 'rehber', tavafSay = 0, sayTur = 0, quizI = 0, quizP = 0, quizCevap = -1;
+  const rozet = (() => { try { return JSON.parse(localStorage.getItem('umre1448.rozet') || '[]'); } catch (e) { return []; } })();
+  const CIZIM = {
+    tavaf: n => `<svg class="cz" viewBox="0 0 360 300" role="img" aria-label="Tavaf: Kâbe solda kalacak şekilde 7 tur">
+<defs><marker id="ok1" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#0b5a41"/></marker></defs>
+<ellipse cx="180" cy="150" rx="160" ry="134" fill="#f3efe6" stroke="#e2dccf"/>
+<path d="M290 52 A130 112 0 1 0 312 120" fill="none" stroke="#0b5a41" stroke-width="3" stroke-dasharray="7 6" marker-end="url(#ok1)"/>
+<path d="M118 112 Q70 150 118 188" fill="none" stroke="#c9bfa9" stroke-width="7" stroke-linecap="round"/>
+<rect x="128" y="102" width="96" height="96" rx="3" fill="#161616"/><rect x="128" y="124" width="96" height="9" fill="#d9b25f"/>
+<rect x="188" y="102" width="14" height="5" fill="#d9b25f"/>
+<circle cx="224" cy="102" r="8" fill="#0b5a41" stroke="#fff" stroke-width="2"/><circle cx="224" cy="198" r="6" fill="#9a6c12" stroke="#fff" stroke-width="2"/>
+<path d="M205 64 q8 -10 16 0 v12 h-16z" fill="#d9b25f"/>
+<line x1="224" y1="102" x2="352" y2="40" stroke="#0b5a41" stroke-width="2"/>
+<text x="350" y="32" text-anchor="end" class="czb">Başlangıç: Hacerü'l-Esved</text>
+<text x="213" y="58" text-anchor="middle" class="czt">Makam-ı İbrahim</text>
+<text x="195" y="95" text-anchor="middle" class="czt">Kapı</text>
+<text x="58" y="154" text-anchor="middle" class="czt">Hicr</text>
+<text x="238" y="226" class="czt">Rükn-i Yemânî</text>
+<text x="176" y="160" text-anchor="middle" fill="#fff" class="czt">Kâbe</text>
+${n !== undefined ? `<circle class="hac" cx="${180 + Math.cos(-0.7 - n * 0.9) * 140}" cy="${150 + Math.sin(-0.7 - n * 0.9) * 120}" r="10" fill="#e9c46a" stroke="#0b5a41" stroke-width="3"/>` : ''}
+</svg>`,
+    say: () => `<svg class="cz" viewBox="0 0 360 170" role="img" aria-label="Sa'y: Safa'dan Merve'ye 7 şavt">
+<rect x="20" y="60" width="320" height="50" rx="10" fill="#f3efe6" stroke="#e2dccf"/>
+<rect x="140" y="60" width="80" height="50" fill="#d8efe3"/><line x1="140" y1="56" x2="140" y2="114" stroke="#1f9d62" stroke-width="5"/><line x1="220" y1="56" x2="220" y2="114" stroke="#1f9d62" stroke-width="5"/>
+<path d="M10 120 Q30 70 60 120Z" fill="#c9b48e"/><path d="M300 120 Q330 76 352 120Z" fill="#c9b48e"/>
+<text x="38" y="140" text-anchor="middle" class="czb">Safa</text><text x="325" y="140" text-anchor="middle" class="czb">Merve</text>
+<text x="180" y="50" text-anchor="middle" class="czt">Yeşil ışıklar: erkekler hafifçe koşar</text>
+${[1, 2, 3, 4, 5, 6, 7].map(i => `<text x="${i % 2 ? 300 : 60}" y="${82 + ((i - 1) >> 1) * 8}" text-anchor="middle" class="czs">${i}</text>`).join('')}
+<path d="M70 78 H290" stroke="#0b5a41" stroke-width="2.5" marker-end="url(#ok2)"/><path d="M290 96 H70" stroke="#9a6c12" stroke-width="2.5" marker-end="url(#ok3)"/>
+<defs><marker id="ok2" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#0b5a41"/></marker><marker id="ok3" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#9a6c12"/></marker></defs>
+<text x="180" y="162" text-anchor="middle" class="czt">Safa → Merve = 1 · Merve → Safa = 2 … 7. şavt Merve'de biter</text>
+</svg>`
+  };
+
+  function duaKart(k, kucuk) {
+    const d = (window.IBADET.dualar || {})[k]; if (!d) return '';
+    return `<article class="card dua${kucuk ? ' kc' : ''}"><div class="pad"><div class="row"><div><small class="eb">${esc(d.ne)}</small><h3>${esc(d.ad)}</h3></div><button class="dinle" data-act="seslen" data-k="${esc(k)}" aria-label="Okunuşu sesli oku">${ikon('ses')}</button></div>
+<p class="ar" lang="ar" dir="rtl">${esc(d.ar)}</p><p class="okn">${esc(d.ok)}</p><p class="mea">${esc(d.tr)}</p><p class="kay">${ikon('kitap')}${esc(d.kay)}</p></div></article>`;
+  }
+
+  function ibadet() {
+    const IB = window.IBADET || { adimlar: [], dualar: {}, kurallar: {}, hikayeler: [], quiz: [], rozetler: [] };
+    const SEK = [['rehber', 'Adım adım'], ['dua', 'Dualar'], ['kural', 'Kurallar'], ['hikaye', 'Hikâyeler'], ['cocuk', 'Çocuklar']];
+    const seg = `<div class="seg ib" role="tablist">${SEK.map(s => `<button data-act="isek" data-s="${s[0]}" role="tab" aria-selected="${ibSek === s[0]}">${s[1]}</button>`).join('')}</div>`;
+    let g = '';
+    if (ibSek === 'rehber') {
+      g = `<div class="ibh"><img src="gorseller/kabe.svg" alt=""><div><p>Umre 6 adımda</p><small>İhram › Telbiye › Tavaf › Namaz ve zemzem › Sa'y › Tıraş</small></div></div>
+<ol class="adim">${IB.adimlar.map(a => `<li><details${a.no === 3 ? ' open' : ''}><summary><span class="an">${a.no}</span><span class="at2"><b>${esc(a.ad)}</b><small>${esc(a.yer)}</small></span></summary>
+<div class="ai"><p class="ao">${esc(a.ozet)}</p>${a.cizim ? CIZIM[a.cizim]() : ''}<ul class="bul">${lis(a.madde)}</ul>${(a.dua || []).map(k => duaKart(k, true)).join('')}</div></details></li>`).join('')}</ol>`;
+    } else if (ibSek === 'dua') {
+      g = Object.keys(IB.dualar).map(k => duaKart(k)).join('') + '<p class="mut sm">Okunuş, Türkçe harflerle yaklaşık telaffuzdur. Mümkünse Arapçasından ya da bir hocadan dinleyerek öğren.</p>';
+    } else if (ibSek === 'kural') {
+      const K = IB.kurallar, blok = (b, l, c) => `<section class="card pad kb ${c}"><h3>${b}</h3><ul>${lis(l)}</ul></section>`;
+      g = `${blok('Farzlar', K.farz, 'fz')}${blok('Vacipler', K.vacip, 'vc')}${blok('Sünnetler', K.sunnet, 'sn')}
+<section class="card pad"><h3>İhram yasakları</h3><ul class="yas">${(K.yasak || []).map(y => `<li><span class="yi">${ikon('yasak')}</span><span>${esc(y[0])}</span></li>`).join('')}</ul><p class="kilit uyari">${ikon('bilgi')}<span>${esc(K.not)}</span></p></section>
+<p class="kay">${ikon('kitap')}Hanefî mezhebine göre; Diyanet İşleri Başkanlığı, Hac İlmihali</p>`;
+    } else if (ibSek === 'hikaye') {
+      g = IB.hikayeler.map(h => `<article class="card hk"><img class="ban" src="gorseller/${esc(h.img)}.svg" alt="" loading="lazy"><div class="pad"><small class="eb">${esc(h.yer)}</small><h3>${esc(h.ad)}</h3><p class="cz-c">${ikon('yildiz')}<span>${esc(h.cocuk)}</span></p><p>${esc(h.metin)}</p><p class="kay">${ikon('kitap')}${esc(h.kay)}</p></div></article>`).join('');
+    } else {
+      const q = IB.quiz[quizI];
+      g = `<section class="card pad oyun"><div class="row"><h3>Tavaf oyunu</h3><span class="say${tavafSay >= 7 ? ' tam' : ''}">${tavafSay}/7</span></div><p class="sm">Kâbe'ye her dokunuşta bir tur at. Kâbe hep solunda kalsın!</p>
+<button class="tvf" data-act="tavaf" aria-label="Bir tur at">${CIZIM.tavaf(tavafSay)}</button>${tavafSay >= 7 ? '<p class="tebrik">🎉 Maşallah! Tavafı tamamladın. Şimdi iki rekât namaz ve zemzem!</p><button class="lnk" data-act="tsifir">Yeniden başla</button>' : ''}</section>
+<section class="card pad oyun"><div class="row"><h3>Sa'y oyunu</h3><span class="say${sayTur >= 7 ? ' tam' : ''}">${sayTur}/7</span></div><div class="syol"><span>Safa</span><button class="sy-b" data-act="say" aria-label="Bir şavt yürü"><i style="left:${sayTur % 2 ? 82 : 4}%">🚶</i></button><span>Merve</span></div>${sayTur >= 7 ? '<p class="tebrik">🎉 Merve\'de bitirdin! Tıpkı Hz. Hacer gibi yedi kez yürüdün.</p><button class="lnk" data-act="ssifir">Yeniden başla</button>' : '<p class="sm mut">Yürüyen adama dokun.</p>'}</section>
+<section class="card pad oyun"><div class="row"><h3>Bil bakalım</h3><span class="say tam">${quizP} puan</span></div>${q ? `<p class="qs">${esc(q.s)}</p><div class="qc">${q.c.map((c, i) => `<button data-act="quiz" data-i="${i}" class="${quizCevap < 0 ? '' : i === q.d ? 'dogru' : i === quizCevap ? 'yanlis' : ''}"${quizCevap >= 0 ? ' disabled' : ''}>${esc(c)}</button>`).join('')}</div>${quizCevap >= 0 ? `<button class="btn genis" data-act="qsonraki">${quizI + 1 < IB.quiz.length ? 'Sonraki soru' : 'Bitir'}</button>` : ''}` : `<p class="tebrik">🎉 ${quizP}/${IB.quiz.length} doğru! Aferin.</p><button class="lnk" data-act="qsifir">Yeniden oyna</button>`}</section>
+<section class="card pad oyun"><h3>Rozet defterim</h3><p class="sm">Bir yeri gezince rozetine dokun ve topla.</p><div class="rz">${IB.rozetler.map(r => `<button data-act="rozet" data-k="${r[0]}" class="${rozet.includes(r[0]) ? 'var' : ''}"><img src="gorseller/${r[0] === 'tavaf' || r[0] === 'say' ? 'kabe' : r[0]}.svg" alt=""><span>${esc(r[1])}</span>${rozet.includes(r[0]) ? `<em>${ikon('tik')}</em>` : ''}</button>`).join('')}</div><p class="sm mut">${rozet.length}/${IB.rozetler.length} rozet</p></section>`;
+    }
+    return sayfa('ibadet', 'İbadet', `${seg}${g}`);
   }
 
   /* ---------- Program (günler + ziyaret yerleri) ---------- */
@@ -302,7 +379,7 @@ ${(f.notes || []).length ? `<details class="dt2"><summary>Bagaj ve notlar</summa
   }
 
   function ciz() {
-    app.innerHTML = `<main class="pager" id="pager">${ozet()}${belgeler()}${program()}${yolculuk()}${hesap()}</main>
+    app.innerHTML = `<main class="pager" id="pager">${ozet()}${ibadet()}${belgeler()}${program()}${yolculuk()}${hesap()}</main>
 <nav class="tabbar" aria-label="Sayfalar"><div>${SEKME.map((s, i) => `<button data-git="${i}"${i === aktif ? ' aria-current="page"' : ''}>${ikon(s[0])}<span>${s[1]}</span></button>`).join('')}</div></nav>`;
     app.querySelectorAll('[data-w]').forEach(el => { el.style.width = el.dataset.w + '%'; });
     const pg = $('pager');
@@ -331,14 +408,24 @@ ${(f.notes || []).length ? `<details class="dt2"><summary>Bagaj ve notlar</summa
     if (g) { git(Number(g.dataset.git)); return; }
     const a = e.target.closest('[data-act]');
     if (a && a.dataset.act === 'yenile') yukle(true);
-    if (a && a.dataset.act === 'kisi') { kisiSec = a.dataset.k || ''; try { localStorage.setItem('umre1448.kisi', kisiSec); } catch (x) { /* yok */ } yeniden(1); }
-    if (a && a.dataset.act === 'psek') { progSek = a.dataset.s; yeniden(2); }
-    if (a && a.dataset.act === 'yer') { progSek = 'yer'; yeniden(2); const z = V.info.ziyaret.findIndex(y => y.ad === a.dataset.ad), el = $('yer-' + z); if (el) { el.querySelector('details').open = true; el.scrollIntoView({ block: 'center' }); } }
+    if (a && a.dataset.act === 'kisi') { kisiSec = a.dataset.k || ''; try { localStorage.setItem('umre1448.kisi', kisiSec); } catch (x) { /* yok */ } yeniden(SY.belge); }
+    if (a && a.dataset.act === 'isek') { ibSek = a.dataset.s; yeniden(SY.ibadet); $('p-ibadet').scrollTop = 0; }
+    if (a && a.dataset.act === 'tavaf') { if (tavafSay < 7) tavafSay++; yeniden(SY.ibadet); if (navigator.vibrate) navigator.vibrate(tavafSay >= 7 ? [60, 40, 120] : 20); }
+    if (a && a.dataset.act === 'tsifir') { tavafSay = 0; yeniden(SY.ibadet); }
+    if (a && a.dataset.act === 'say') { if (sayTur < 7) sayTur++; yeniden(SY.ibadet); }
+    if (a && a.dataset.act === 'ssifir') { sayTur = 0; yeniden(SY.ibadet); }
+    if (a && a.dataset.act === 'quiz' && quizCevap < 0) { quizCevap = Number(a.dataset.i); if (quizCevap === window.IBADET.quiz[quizI].d) quizP++; yeniden(SY.ibadet); }
+    if (a && a.dataset.act === 'qsonraki') { quizI++; quizCevap = -1; yeniden(SY.ibadet); }
+    if (a && a.dataset.act === 'qsifir') { quizI = 0; quizP = 0; quizCevap = -1; yeniden(SY.ibadet); }
+    if (a && a.dataset.act === 'rozet') { const k = a.dataset.k, i = rozet.indexOf(k); if (i < 0) rozet.push(k); else rozet.splice(i, 1); try { localStorage.setItem('umre1448.rozet', JSON.stringify(rozet)); } catch (x) { /* yok */ } yeniden(SY.ibadet); }
+    if (a && a.dataset.act === 'seslen') { const d = window.IBADET.dualar[a.dataset.k]; if (d && 'speechSynthesis' in window) { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(d.ar); u.lang = 'ar-SA'; u.rate = 0.8; speechSynthesis.speak(u); } else flash('Bu telefonda sesli okuma yok.'); }
+    if (a && a.dataset.act === 'psek') { progSek = a.dataset.s; yeniden(SY.plan); }
+    if (a && a.dataset.act === 'yer') { progSek = 'yer'; yeniden(SY.plan); const z = V.info.ziyaret.findIndex(y => y.ad === a.dataset.ad), el = $('yer-' + z); if (el) { el.querySelector('details').open = true; el.scrollIntoView({ block: 'center' }); } }
     if (a && a.dataset.act === 'taksi') taksi(Number(a.dataset.i));
     if (a && a.dataset.act === 'kaydet') { secilecek = a.dataset.k; const f = $('dosya'); f.value = ''; f.click(); }
     if (a && a.dataset.act === 'toplu') { const f = $('dosyalar'); f.value = ''; f.click(); }
     if (a && a.dataset.act === 'ac') belgeAc(a.dataset.k, a.dataset.ad);
-    if (a && a.dataset.act === 'temizle') { if (confirm('Bu telefona kaydedilen tüm belgeler silinsin mi? Drive\'daki asılları etkilenmez.')) bTemizle().then(yerelOku).then(() => { yeniden(1); flash('Telefondaki kayıtlar silindi'); }); }
+    if (a && a.dataset.act === 'temizle') { if (confirm('Bu telefona kaydedilen tüm belgeler silinsin mi? Drive\'daki asılları etkilenmez.')) bTemizle().then(yerelOku).then(() => { yeniden(SY.belge); flash('Telefondaki kayıtlar silindi'); }); }
     if (a && a.dataset.act === 'pano') Promise.resolve().then(() => navigator.clipboard.readText()).then(t => kodKur(t), () => flash('Pano okunamadı; linki kutuya yapıştır.'));
   });
   document.addEventListener('click', e => { const k = e.target.closest('.tk [data-act="kapat"]') || (e.target.classList && e.target.classList.contains('tk') ? e.target : null); if (k) document.querySelector('.tk').remove(); });
@@ -355,7 +442,7 @@ ${(f.notes || []).length ? `<details class="dt2"><summary>Bagaj ve notlar</summa
       try { await bKoy(did(x.url), { blob: f, ad: f.name, tip: f.type || (/\.pdf$/i.test(f.name) ? 'application/pdf' : 'image/jpeg'), t: Date.now() }); ok++; } catch (er) { bos.push(f.name); }
     }
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { /* yok */ });
-    await yerelOku(); yeniden(1);
+    await yerelOku(); yeniden(SY.belge);
     flash(`${ok} belge telefona kaydedildi.${bos.length ? ` ${bos.length} dosya eşleşmedi; onları belgenin yanındaki Kaydet ile ekle.` : ''}`);
   });
   document.addEventListener('change', e => {
@@ -365,7 +452,7 @@ ${(f.notes || []).length ? `<details class="dt2"><summary>Bagaj ve notlar</summa
     if (!/^(application\/pdf|image\/)/.test(f.type || '') && !/\.(pdf|jpe?g|png|heic|webp)$/i.test(f.name)) { flash('PDF ya da fotoğraf seç.'); return; }
     const k = secilecek; secilecek = '';
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { /* yok */ });
-    bKoy(k, { blob: f, ad: f.name, tip: f.type || (/\.pdf$/i.test(f.name) ? 'application/pdf' : 'image/jpeg'), t: Date.now() }).then(yerelOku).then(() => { yeniden(1); flash('Telefona kaydedildi; artık internetsiz açılır.'); }, () => flash('Kaydedilemedi; telefonda yer olmayabilir.'));
+    bKoy(k, { blob: f, ad: f.name, tip: f.type || (/\.pdf$/i.test(f.name) ? 'application/pdf' : 'image/jpeg'), t: Date.now() }).then(yerelOku).then(() => { yeniden(SY.belge); flash('Telefona kaydedildi; artık internetsiz açılır.'); }, () => flash('Kaydedilemedi; telefonda yer olmayabilir.'));
   });
   let acikUrl = '';
   function belgeAc(k, ad) {

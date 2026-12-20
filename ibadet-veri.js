@@ -1,0 +1,133 @@
+/* Umre 1448 — ibadet rehberi içeriği (herkese açık bilgi; kişisel veri içermez).
+ * Fıkhî hükümler Diyanet İşleri Başkanlığı "Hac İlmihali"ne (Hanefî) göre özetlenmiştir.
+ * Ayetler sure/ayet, hadisler kitap ve numarasıyla verilir. */
+window.IBADET = {
+  adimlar: [
+    { no: 1, ad: 'İhram', yer: 'Zülhuleyfe mikatı · 21 Ocak', img: 'mescit',
+      ozet: 'Gusül abdesti al, ihrama gir, iki rekât ihram namazı kıl, umreye niyet edip telbiye getir.',
+      madde: ['Erkekler dikişsiz iki parça beyaz örtüye bürünür; başı açık, ayakta topuğu açık terlik.', 'Kadınlar normal tesettürlü kıyafetiyle ihrama girer; yüz ve eller açık kalır.', 'İhram namazından sonra niyet ve telbiye ile ihram başlar; yasaklar bu andan itibaren geçerlidir.'],
+      dua: ['niyet', 'telbiye'] },
+    { no: 2, ad: 'Telbiye', yer: 'Yolda, Mekke\'ye kadar',
+      ozet: 'Mekke\'ye varıncaya kadar sık sık telbiye getir. Erkekler sesli, kadınlar kendi duyacağı kadar okur.',
+      madde: ['Telbiye umre tavafına başlarken bırakılır.'], dua: ['telbiye'] },
+    { no: 3, ad: 'Tavaf', yer: 'Mescid-i Haram', img: 'kabe', cizim: 'tavaf',
+      ozet: 'Hacerü\'l-Esved hizasından başla, Kâbe solunda kalacak şekilde 7 şavt (tur) dön.',
+      madde: ['Tavaf abdestli yapılır.', 'Her şavtın başında Hacerü\'l-Esved\'e el kaldırıp selamla (istilam) ve "Bismillâhi Allâhu ekber" de.', 'Erkekler tavaf boyunca sağ omzu açık tutar (ıztıba), ilk üç şavtta çalımlı ve hızlı yürür (remel).', 'Rükn-i Yemânî ile Hacerü\'l-Esved arasında "Rabbenâ âtinâ…" duası okunur.'],
+      dua: ['istilam', 'rabbena'] },
+    { no: 4, ad: 'Tavaf namazı ve zemzem', yer: 'Makam-ı İbrahim',
+      ozet: 'Tavaftan sonra imkân varsa Makam-ı İbrahim\'in arkasında, yoksa mescidin uygun bir yerinde iki rekât namaz kıl; ardından zemzem iç.',
+      madde: ['Tavaf namazı vaciptir.', 'Zemzem kıbleye dönülerek, besmeleyle ve üç nefeste içilir.'], dua: ['makam', 'zemzem'] },
+    { no: 5, ad: 'Sa\'y', yer: 'Safa ile Merve arası', img: 'kabe', cizim: 'say',
+      ozet: 'Safa\'dan başla, Merve\'de bitir: Safa → Merve bir şavttır, toplam 7 şavt.',
+      madde: ['Safa\'ya çıkınca Kâbe\'ye dönüp tekbir, tevhid ve dua et.', 'İki yeşil ışık arasında erkekler hafifçe koşar (hervele), kadınlar normal yürür.', 'Sa\'y için abdest şart değildir, ama abdestli olmak güzeldir.'],
+      dua: ['safa', 'tevhid'] },
+    { no: 6, ad: 'Tıraş ve ihramdan çıkış', yer: 'Sa\'yden sonra',
+      ozet: 'Erkekler saçını kazıtır ya da kısaltır; kadınlar saçının ucundan bir parmak boğumu kadar keser. Böylece ihramdan çıkılır ve umre tamamlanır.',
+      madde: ['Hanefî mezhebine göre saçın en az dörtte birinin kısaltılması gerekir; tamamını kazıtmak daha faziletlidir.'], dua: [] }
+  ],
+
+  dualar: {
+    niyet: { ad: 'Umreye niyet', ne: 'İhram namazından sonra',
+      ar: 'اللَّهُمَّ إِنِّي أُرِيدُ الْعُمْرَةَ فَيَسِّرْهَا لِي وَتَقَبَّلْهَا مِنِّي',
+      ok: 'Allâhümme innî ürîdü\'l-umrate fe yessirhâ lî ve tekabbelhâ minnî.',
+      tr: 'Allah\'ım! Umre yapmak istiyorum. Onu bana kolaylaştır ve benden kabul buyur.',
+      kay: 'Diyanet, Hac İlmihali' },
+    telbiye: { ad: 'Telbiye', ne: 'İhramdan tavafa kadar, sık sık',
+      ar: 'لَبَّيْكَ اللَّهُمَّ لَبَّيْكَ، لَبَّيْكَ لَا شَرِيكَ لَكَ لَبَّيْكَ، إِنَّ الْحَمْدَ وَالنِّعْمَةَ لَكَ وَالْمُلْكَ، لَا شَرِيكَ لَكَ',
+      ok: 'Lebbeyk, Allâhümme lebbeyk. Lebbeyke lâ şerîke leke lebbeyk. İnne\'l-hamde ve\'n-ni\'mete leke ve\'l-mülk. Lâ şerîke lek.',
+      tr: 'Buyur Allah\'ım, buyur! Buyur, senin hiçbir ortağın yoktur, buyur! Hamd da nimet de senindir, mülk de. Senin hiçbir ortağın yoktur.',
+      kay: 'Buhârî, Hac 1549; Müslim, Hac 1184' },
+    giris: { ad: 'Mescide girerken', ne: 'Sağ ayakla girerken',
+      ar: 'اللَّهُمَّ افْتَحْ لِي أَبْوَابَ رَحْمَتِكَ',
+      ok: 'Allâhümme\'ftah lî ebvâbe rahmetik.',
+      tr: 'Allah\'ım! Bana rahmetinin kapılarını aç.',
+      kay: 'Müslim, Salâtü\'l-müsâfirîn 713' },
+    istilam: { ad: 'Hacerü\'l-Esved\'i selamlarken', ne: 'Her şavtın başında',
+      ar: 'بِسْمِ اللَّهِ وَاللَّهُ أَكْبَرُ',
+      ok: 'Bismillâhi vallâhu ekber.',
+      tr: 'Allah\'ın adıyla. Allah en büyüktür.',
+      kay: 'Buhârî, Hac 1613 (tekbir)' },
+    rabbena: { ad: 'İki rükün arasında', ne: 'Rükn-i Yemânî ile Hacerü\'l-Esved arası',
+      ar: 'رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ',
+      ok: 'Rabbenâ âtinâ fi\'d-dünyâ haseneten ve fi\'l-âhirati haseneten ve kınâ azâbe\'n-nâr.',
+      tr: 'Rabbimiz! Bize dünyada da iyilik ver, ahirette de iyilik ver ve bizi ateş azabından koru.',
+      kay: 'Bakara 2/201; Ebû Dâvûd, Menâsik 1892' },
+    makam: { ad: 'Makam-ı İbrahim\'de', ne: 'Tavaf namazına giderken',
+      ar: 'وَاتَّخِذُوا مِنْ مَقَامِ إِبْرَاهِيمَ مُصَلًّى',
+      ok: 'Vettehizû min makâmi İbrâhîme musallâ.',
+      tr: 'İbrahim\'in makamından kendinize bir namaz yeri edinin.',
+      kay: 'Bakara 2/125' },
+    zemzem: { ad: 'Zemzem içerken', ne: 'Kıbleye dönerek',
+      ar: 'بِسْمِ اللَّهِ',
+      ok: 'Bismillâh. (Ardından dilediğin hayırlı niyetle dua et.)',
+      tr: '"Zemzem suyu ne niyetle içilirse onun içindir."',
+      kay: 'İbn Mâce, Menâsik 3062 (hasen)' },
+    safa: { ad: 'Safa\'ya yaklaşırken', ne: 'Sa\'ye başlarken',
+      ar: 'إِنَّ الصَّفَا وَالْمَرْوَةَ مِنْ شَعَائِرِ اللَّهِ ۖ أَبْدَأُ بِمَا بَدَأَ اللَّهُ بِهِ',
+      ok: 'İnne\'s-safâ ve\'l-mervete min şeâirillâh. Ebdeü bimâ bedeallâhu bih.',
+      tr: 'Şüphesiz Safa ile Merve Allah\'ın nişanelerindendir. Allah\'ın başladığı yerden başlıyorum.',
+      kay: 'Bakara 2/158; Müslim, Hac 1218' },
+    tevhid: { ad: 'Safa ve Merve\'de', ne: 'Her çıkışta, Kâbe\'ye dönerek',
+      ar: 'لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ، لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ، أَنْجَزَ وَعْدَهُ، وَنَصَرَ عَبْدَهُ، وَهَزَمَ الْأَحْزَابَ وَحْدَهُ',
+      ok: 'Lâ ilâhe illallâhu vahdehû lâ şerîke leh, lehü\'l-mülkü ve lehü\'l-hamdü ve hüve alâ külli şey\'in kadîr. Lâ ilâhe illallâhu vahdeh, enceze va\'deh, ve nasara abdeh, ve hezeme\'l-ahzâbe vahdeh.',
+      tr: 'Allah\'tan başka ilah yoktur, O tektir, ortağı yoktur. Mülk O\'nundur, hamd O\'nadır, O her şeye gücü yetendir. Allah\'tan başka ilah yoktur, O tektir. Vaadini yerine getirdi, kuluna yardım etti ve düşman toplulukları tek başına bozguna uğrattı.',
+      kay: 'Müslim, Hac 1218' }
+  },
+
+  kurallar: {
+    farz: ['İhram (şart)', 'Tavaf: en az dört şavtı (rükün)'],
+    vacip: ['Sa\'y (Safa ile Merve arasında 7 şavt)', 'Tıraş olmak ya da saçı kısaltmak', 'Tavafın son üç şavtı', 'Tavaf namazı (iki rekât)'],
+    sunnet: ['İhrama girmeden önce gusül', 'Telbiyeyi çokça getirmek', 'Erkekler için ıztıba ve ilk üç şavtta remel', 'Her şavtta Hacerü\'l-Esved\'i istilam'],
+    yasak: [
+      ['Erkekler dikişli elbise, başlık ve topuğu örten ayakkabı giymez', 'giyim'],
+      ['Güzel koku sürülmez, kokulu sabun ve krem kullanılmaz', 'koku'],
+      ['Saç, sakal ve vücut tüyü kesilmez, koparılmaz', 'sac'],
+      ['Tırnak kesilmez', 'tirnak'],
+      ['Eşler arası yakınlık ve cinsel ilişki yasaktır', 'esler'],
+      ['Kara hayvanları avlanmaz, rahatsız edilmez', 'av'],
+      ['Harem bölgesinde bitki koparılmaz, ağaç kesilmez', 'bitki'],
+      ['Tartışma, kavga ve kötü söz söylenmez (Bakara 2/197)', 'soz']
+    ],
+    not: 'Yasaklardan biri yapılırsa, çeşidine göre sadaka ya da kurban (dem) gerekebilir. Böyle bir durumda kafile hocasına ya da Diyanet\'in Mekke ve Medine\'deki irşat görevlilerine danış.'
+  },
+
+  hikayeler: [
+    { ad: 'Hz. Hacer ve zemzem', yer: 'Mekke', img: 'kabe', cocuk: 'Bir anne, susuz kalan bebeği için iki tepe arasında yedi kez koştu. Allah da bebeğin ayaklarının dibinden bir su çıkardı: Zemzem!',
+      metin: 'Hz. İbrahim, eşi Hacer\'i ve oğlu İsmail\'i Allah\'ın emriyle ıssız Mekke vadisine bıraktı. Suları bitince Hz. Hacer, Safa ve Merve tepeleri arasında yedi kez koşup su aradı. Bir melek göründü, toprağı kazdı ve su fışkırdı. Peygamberimiz, "İnsanların Safa ile Merve arasında sa\'y etmesi bundandır" buyurdu.',
+      kay: 'Buhârî, Enbiyâ 3364' },
+    { ad: 'Kâbe\'nin inşası', yer: 'Mekke', img: 'kabe', cocuk: 'Bir baba ile oğlu, Allah için taşları tek tek üst üste koyup Kâbe\'yi yaptı ve "Rabbimiz, bizden kabul et" diye dua etti.',
+      metin: 'Hz. İbrahim ile oğlu Hz. İsmail Kâbe\'nin temellerini yükseltirken şöyle dua ettiler: "Rabbimiz! Bizden kabul buyur. Şüphesiz sen hakkıyla işiten ve bilensin." Hz. İsmail taş taşıdı, Hz. İbrahim örerek duvarı yükseltti.',
+      kay: 'Bakara 2/127; Buhârî, Enbiyâ 3364' },
+    { ad: 'Cennet bahçesi: Ravza', yer: 'Medine', img: 'nebevi', cocuk: 'Peygamberimizin evi ile minberi arasında küçük bir yer var. Peygamberimiz orası için "cennet bahçelerinden bir bahçe" dedi.',
+      metin: 'Peygamberimiz, "Evimle minberim arası cennet bahçelerinden bir bahçedir" buyurdu. Bu yüzden Mescid-i Nebevi\'deki bu alana Ravza (bahçe) denir. Bugün Ravza\'ya Nusuk uygulamasından alınan randevuyla girilir.',
+      kay: 'Buhârî, Fadlu\'s-salât 1196; Müslim, Hac 1391' },
+    { ad: 'Bizi seven dağ: Uhud', yer: 'Medine', img: 'uhud', cocuk: 'Peygamberimiz bir dağa bakıp "Bu dağ bizi sever, biz de onu severiz" dedi. Bu, Uhud Dağı\'dır.',
+      metin: 'Peygamberimiz Uhud Dağı\'nı görünce, "Bu, bizi seven ve bizim de sevdiğimiz bir dağdır" buyurdu. Hicretin 3. yılındaki Uhud Savaşı burada oldu. Hz. Hamza ve Uhud şehitleri burada yatıyor.',
+      kay: 'Buhârî, Megâzî 4083' },
+    { ad: 'Kuba Mescidi', yer: 'Medine', img: 'kuba', cocuk: 'İslam\'ın ilk mescidi! Peygamberimiz her cumartesi oraya gidip namaz kılardı.',
+      metin: 'Kuba, hicrette Peygamberimizin Medine\'ye varmadan önce yaptırdığı ilk mescittir. Peygamberimiz her cumartesi Kuba\'ya yürüyerek ya da binekle gider, iki rekât namaz kılardı. Bir hadiste, evinde temizlenip Kuba\'da namaz kılanın umre sevabı alacağı bildirilir.',
+      kay: 'Tevbe 9/108; Buhârî, Fadlu\'s-salât 1193; İbn Mâce, İkâme 1412' },
+    { ad: 'Sevr Mağarası', yer: 'Mekke', img: 'sevr', cocuk: 'Peygamberimiz ile arkadaşı Ebû Bekir bir mağarada saklandı. Ebû Bekir korkunca Peygamberimiz "Üzülme, Allah bizimle" dedi.',
+      metin: 'Hicret yolculuğunda Peygamberimiz ve Hz. Ebû Bekir Sevr Mağarası\'nda üç gün saklandılar. Takipçiler mağaranın ağzına kadar geldiğinde Hz. Ebû Bekir endişelendi. Peygamberimiz, "İkinin üçüncüsü Allah olan iki kişi hakkında ne düşünürsün?" dedi.',
+      kay: 'Tevbe 9/40; Buhârî, Fezâilü ashâbi\'n-nebî 3653' },
+    { ad: 'Hira ve ilk vahiy', yer: 'Mekke', img: 'hira', cocuk: 'Nur Dağı\'ndaki küçük bir mağarada Kur\'an\'ın ilk kelimesi geldi: "Oku!"',
+      metin: 'Peygamberimiz Nur Dağı\'ndaki Hira Mağarası\'nda tefekkür ederken Cebrail geldi ve "Oku!" dedi. Alak suresinin ilk beş ayeti burada indi.',
+      kay: 'Alak 96/1-5; Buhârî, Bed\'ü\'l-vahy 3' },
+    { ad: 'İki kıbleli mescit', yer: 'Medine', img: 'kibleteyn', cocuk: 'Bir namazın ortasında kıble değişti ve herkes Kudüs\'ten Kâbe\'ye döndü!',
+      metin: 'Müslümanlar Medine\'de bir süre Kudüs\'e (Beytü\'l-Makdis) dönerek namaz kıldı. Sonra Bakara suresinin 144. ayetiyle kıble Kâbe\'ye çevrildi. Kıbleteyn Mescidi, bu değişikliğin bir namaz sırasında olduğu yer olarak bilinir.',
+      kay: 'Bakara 2/144; Buhârî, Salât 399' }
+  ],
+
+  quiz: [
+    { s: 'Tavafta Kâbe hangi tarafımızda kalır?', c: ['Sağımızda', 'Solumuzda', 'Arkamızda'], d: 1 },
+    { s: 'Tavaf kaç tur (şavt) yapılır?', c: ['3', '5', '7'], d: 2 },
+    { s: 'Zemzem suyunu kim için Allah çıkardı?', c: ['Hz. İsmail', 'Hz. Musa', 'Hz. Nuh'], d: 0 },
+    { s: 'Sa\'y hangi tepeden başlar?', c: ['Merve', 'Safa', 'Uhud'], d: 1 },
+    { s: 'Peygamberimiz hangi dağ için "bizi sever" dedi?', c: ['Nur Dağı', 'Uhud Dağı', 'Arafat'], d: 1 }
+  ],
+
+  rozetler: [
+    ['nebevi', 'Mescid-i Nebevi'], ['kuba', 'Kuba'], ['uhud', 'Uhud'], ['kibleteyn', 'Kıbleteyn'],
+    ['kabe', 'Kâbe'], ['tavaf', 'Tavaf'], ['say', 'Sa\'y'], ['hira', 'Nur Dağı'], ['arafat', 'Arafat']
+  ]
+};
