@@ -274,7 +274,7 @@ ${[1, 2, 3, 4, 5, 6, 7].map(i => `<text x="${i % 2 ? 300 : 60}" y="${82 + ((i - 
   function duaKart(k, kucuk) {
     const d = (window.IBADET.dualar || {})[k]; if (!d) return '';
     return `<article class="card dua${kucuk ? ' kc' : ''}"><div class="pad"><div class="row"><div><small class="eb">${esc(d.ne)}</small><h3>${esc(d.ad)}</h3></div><button class="dinle" data-act="seslen" data-k="${esc(k)}" aria-label="Okunuşu sesli oku">${ikon('ses')}</button></div>
-<p class="ar" lang="ar" dir="rtl">${esc(d.ar)}</p><p class="okn">${esc(d.ok)}</p><p class="mea">${esc(d.tr)}</p><p class="kay">${ikon('kitap')}${esc(d.kay)}</p></div></article>`;
+<p class="ar" lang="ar" dir="rtl">${esc(d.ar)}</p><p class="okn">${esc(d.ok)}</p><p class="mea">${esc(d.tr)}</p><p class="kyn">${ikon('kitap')}${esc(d.kay)}</p></div></article>`;
   }
 
   function ibadet() {
@@ -292,9 +292,9 @@ ${[1, 2, 3, 4, 5, 6, 7].map(i => `<text x="${i % 2 ? 300 : 60}" y="${82 + ((i - 
       const K = IB.kurallar, blok = (b, l, c) => `<section class="card pad kb ${c}"><h3>${b}</h3><ul>${lis(l)}</ul></section>`;
       g = `${blok('Farzlar', K.farz, 'fz')}${blok('Vacipler', K.vacip, 'vc')}${blok('Sünnetler', K.sunnet, 'sn')}
 <section class="card pad"><h3>İhram yasakları</h3><ul class="yas">${(K.yasak || []).map(y => `<li><span class="yi">${ikon('yasak')}</span><span>${esc(y[0])}</span></li>`).join('')}</ul><p class="kilit uyari">${ikon('bilgi')}<span>${esc(K.not)}</span></p></section>
-<p class="kay">${ikon('kitap')}Hanefî mezhebine göre; Diyanet İşleri Başkanlığı, Hac İlmihali</p>`;
+<p class="kyn">${ikon('kitap')}Hanefî mezhebine göre; Diyanet İşleri Başkanlığı, Hac İlmihali</p>`;
     } else if (ibSek === 'hikaye') {
-      g = IB.hikayeler.map(h => `<article class="card hk"><img class="ban" src="gorseller/${esc(h.img)}.svg" alt="" loading="lazy"><div class="pad"><small class="eb">${esc(h.yer)}</small><h3>${esc(h.ad)}</h3><p class="cz-c">${ikon('yildiz')}<span>${esc(h.cocuk)}</span></p><p>${esc(h.metin)}</p><p class="kay">${ikon('kitap')}${esc(h.kay)}</p></div></article>`).join('');
+      g = IB.hikayeler.map(h => `<article class="card hk"><img class="ban" src="gorseller/${esc(h.img)}.svg" alt="" loading="lazy"><div class="pad"><small class="eb">${esc(h.yer)}</small><h3>${esc(h.ad)}</h3><p class="cz-c">${ikon('yildiz')}<span>${esc(h.cocuk)}</span></p><p>${esc(h.metin)}</p><p class="kyn">${ikon('kitap')}${esc(h.kay)}</p></div></article>`).join('');
     } else {
       const q = IB.quiz[quizI];
       g = `<section class="card pad oyun"><div class="row"><h3>Tavaf oyunu</h3><span class="say${tavafSay >= 7 ? ' tam' : ''}">${tavafSay}/7</span></div><p class="sm">Kâbe'ye her dokunuşta bir tur at. Kâbe hep solunda kalsın!</p>

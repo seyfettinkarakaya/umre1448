@@ -1,7 +1,7 @@
 /* Kabuk önce ağdan gelir, internet yoksa önbellekten açılır.
  * Şifreli veriye (veri.enc.json) dokunulmaz: her açılışta ağdan gelir; internet yoksa uygulama cihazdaki son kopyayı kullanır. */
 const SURUM = 'umre1448-kabuk-13';
-const KABUK = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png',
+const KABUK = ['./', 'index.html', 'style.css', 'app.js', 'ibadet-veri.js', 'fonts/amiri-400.woff2', 'fonts/amiri-700.woff2', 'manifest.webmanifest', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png',
   'gorseller/kabe.svg', 'gorseller/nebevi.svg', 'gorseller/otel-medine.svg', 'gorseller/otel-mekke.svg', 'gorseller/kuba.svg', 'gorseller/uhud.svg', 'gorseller/kibleteyn.svg', 'gorseller/hira.svg', 'gorseller/sevr.svg', 'gorseller/arafat.svg', 'gorseller/muzdelife.svg', 'gorseller/mina.svg', 'gorseller/mescit.svg'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(SURUM).then(c => c.addAll(KABUK.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== SURUM).map(x => caches.delete(x)))).then(() => self.clients.claim())); });
