@@ -249,6 +249,11 @@ ${B.diger.length ? bolum('Diğer', B.diger.length, B.diger.length, B.diger.map(s
 
   /* ---------- İbadet rehberi ---------- */
   // Sesli okuma: telefondaki en doğal sesi seç, cümle cümle oku, ikinci dokunuşta dur
+  // Arapça yazı boyutu: cihazda saklanır, CSS değişkeniyle uygulanır
+  const AR_MIN = 28, AR_MAX = 64, AR_ILK = 40;
+  let arBoy = Number(localStorage.getItem('umre1448.arb')) || AR_ILK;
+  const arUygula = () => document.documentElement.style.setProperty('--arb', arBoy + 'px');
+  arUygula();
   let okuyan = '', sesIpucu = false;
   const SES_PUAN = v => (/premium/i.test(v.name) ? 40 : 0) + (/enhanced|geli[sş]mi[sş]|geli[sş]tirilmi[sş]|neural|natural|do[gğ]al/i.test(v.name) ? 25 : 0) + (/siri/i.test(v.name) ? 20 : 0) + (/yelda|cem|maged|tarik|laila|majed/i.test(v.name) ? 8 : 0) + (/google/i.test(v.name) ? 6 : 0) + (v.localService ? 2 : 0) + (/compact|kompakt|espeak/i.test(v.name) ? -30 : 0);
   function enIyiSes(dil) {
@@ -320,7 +325,7 @@ ${n !== undefined ? `<g class="hac" transform="translate(${(180 + Math.cos(-0.7 
 
   function duaKart(k, kucuk) {
     const d = (window.IBADET.dualar || {})[k]; if (!d) return '';
-    return `<article class="dua${kucuk ? ' kc' : ''}"><div class="dua-u"><div><small>${esc(d.ne)}</small><h3>${esc(d.ad)}</h3></div><button class="dinle" data-act="seslen" data-k="${esc(k)}" aria-label="Arapçasını sesli dinle">${ikon('ses')}</button></div>
+    return `<article class="dua${kucuk ? ' kc' : ''}"><div class="dua-u"><div><small>${esc(d.ne)}</small><h3>${esc(d.ad)}</h3></div><div class="dua-b"><button class="yb-ar" data-act="arboy" data-d="-1" aria-label="Arapça yazıyı küçült">A−</button><button class="yb-ar" data-act="arboy" data-d="1" aria-label="Arapça yazıyı büyüt">A+</button><button class="dinle" data-act="seslen" data-k="${esc(k)}" aria-label="Arapçasını sesli dinle">${ikon('ses')}</button></div></div>
 <p class="ar" lang="ar" dir="rtl">${esc(d.ar)}</p><div class="dua-a"><p class="etk">Okunuşu</p><p class="okn">${esc(d.ok)}</p><p class="etk">Anlamı</p><p class="mea">${esc(d.tr)}</p><p class="kyn">${ikon('kitap')}${esc(d.kay)}</p></div></article>`;
   }
 
@@ -492,6 +497,7 @@ ${(f.notes || []).length ? `<details class="dt2"><summary>Bagaj ve notlar</summa
     if (a && a.dataset.act === 'qsifir') { quizI = 0; quizP = 0; quizCevap = -1; yeniden(SY.cocuk); }
     if (a && a.dataset.act === 'rozet') { const k = a.dataset.k, i = rozet.indexOf(k); if (i < 0) { rozet.push(k); yay('r'); } else rozet.splice(i, 1); try { localStorage.setItem('umre1448.rozet', JSON.stringify(rozet)); } catch (x) { /* yok */ } yildizVer('rozet', rozet.length); yeniden(SY.cocuk); }
     if (a && a.dataset.act === 'hdinle') { const h = window.IBADET.hikayeler[Number(a.dataset.i)]; if (h) oku(h.ad + '. ' + h.cocuk, 'tr', 'h' + a.dataset.i); }
+    if (a && a.dataset.act === 'arboy') { const y = Math.min(AR_MAX, Math.max(AR_MIN, arBoy + Number(a.dataset.d) * 4)); if (y === arBoy) flash(y === AR_MAX ? 'En büyük boyut' : 'En küçük boyut'); arBoy = y; localStorage.setItem('umre1448.arb', String(arBoy)); arUygula(); }
     if (a && a.dataset.act === 'seslen') { const d = window.IBADET.dualar[a.dataset.k]; if (d) oku(d.ar, 'ar', 'd' + a.dataset.k); }
     if (a && a.dataset.act === 'psek') { progSek = a.dataset.s; yeniden(SY.plan); }
     if (a && a.dataset.act === 'yer') { progSek = 'yer'; yeniden(SY.plan); const z = V.info.ziyaret.findIndex(y => y.ad === a.dataset.ad), el = $('yer-' + z); if (el) { el.querySelector('details').open = true; el.scrollIntoView({ block: 'center' }); } }

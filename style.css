@@ -245,8 +245,9 @@ a.btn{display:flex;align-items:center;justify-content:center;text-decoration:non
 .dua{border-radius:24px;overflow:hidden;box-shadow:var(--sh);background:var(--card);border:1px solid var(--bd)}
 .dua-u{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 18px 6px;background:#0e4a38 url(gorseller/desen.svg) repeat;background-size:44px;color:#fff}
 .dua-u small{color:var(--gold);font-weight:800;font-size:13px;letter-spacing:.04em}.dua-u h3{font-size:20px}
-.dua .ar{margin:0;border-radius:0;background:#0e4a38 url(gorseller/desen.svg) repeat;background-size:44px;color:#fff8e6;font-family:Amiri,"Geeza Pro","Noto Naskh Arabic",serif;font-size:31px;line-height:2.05;text-align:center;padding:4px 18px 18px;text-shadow:0 1px 0 rgba(0,0,0,.25)}
-.dua.kc .ar{font-size:27px}
+.dua .ar{margin:0;border-radius:0;background:#0e4a38 url(gorseller/desen.svg) repeat;background-size:44px;color:#fff8e6;font-family:Amiri,"Geeza Pro","Noto Naskh Arabic",serif;font-size:var(--arb,40px);line-height:2.05;text-align:center;padding:4px 18px 18px;text-shadow:0 1px 0 rgba(0,0,0,.25)}
+.dua.kc .ar{font-size:calc(var(--arb,40px) - 4px)}
+.dua-b{display:flex;gap:6px;align-items:center;flex-shrink:0}.yb-ar{min-width:40px;height:40px;border-radius:20px;border:1.5px solid rgba(217,178,95,.55);background:rgba(255,255,255,.08);color:#f3d58f;font:800 15px/1 Nunito,system-ui,sans-serif;cursor:pointer;padding:0 8px}.yb-ar:active{background:rgba(255,255,255,.2)}
 .dua-a{padding:14px 18px 16px;display:grid;gap:4px}
 .etk{font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);margin-top:6px}.etk:first-child{margin-top:0}
 .okn{font-size:18px;font-weight:700;color:var(--gk);line-height:1.5}.mea{font-size:17px;line-height:1.5}
