@@ -46,14 +46,25 @@
     kilit: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
     ibadet: '<path d="M5 8l7-4 7 4v11H5z"/><path d="M5 11h14"/><path d="M10 19v-4h4v4"/>',
     ses: '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/>',
-    kitap: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/>',
+    kitap: '<path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z"/><path d="M12 6.5v13"/>',
+    adim: '<path d="M7.5 3c1.9 0 3 2.2 3 4.7S9.4 12 7.6 12 4.5 10.2 4.5 7.7 5.6 3 7.5 3z"/><path d="M5.4 14.5h4.3l-.4 3.2a2 2 0 0 1-3.5 0z"/><path d="M16.5 7c1.9 0 3 2.2 3 4.7S18.4 16 16.6 16s-3.1-1.8-3.1-4.3S14.6 7 16.5 7z"/><path d="M14.4 18.5h4.3l-.4 2a2 2 0 0 1-3.5 0z"/>',
     yasak: '<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>',
     bilgi: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',
     yildiz: '<path d="M12 3l2.6 5.5 6 .8-4.4 4.2 1.1 6L12 16.6 6.7 19.5l1.1-6L3.4 9.3l6-.8z"/>',
+    geri: '<path d="M15 6l-6 6 6 6"/>',
+    gomlek: '<path d="M8 4l4 2 4-2 4 4-3 3v9H7v-9L4 8z"/>',
+    koku: '<rect x="7" y="9" width="10" height="12" rx="3"/><path d="M10 9V6h4v3M9 3h6"/>',
+    makas: '<circle cx="6" cy="18" r="3"/><circle cx="18" cy="18" r="3"/><path d="M8 16L19 4M16 16L5 4"/>',
+    tirnak: '<path d="M8 21v-9a4 4 0 0 1 8 0v9"/><path d="M9.5 12.5a2.5 2.5 0 0 1 5 0V15h-5z"/>',
+    kalp: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
+    av: '<path d="M7 4l2 4M17 4l-2 4M9 8h6l2 4-2 2v5h-2v-3h-2v3H9v-5l-2-2z"/>',
+    yaprak: '<path d="M5 19c0-8 6-14 15-14 0 9-6 15-14 15"/><path d="M5 19l8-8"/>',
+    konus: '<path d="M4 5h16v11H9l-5 4z"/><path d="M9 9l6 4M15 9l-6 4"/>',
+    cocuk: '<circle cx="12" cy="12" r="9"/><path d="M8.5 14.2c1.8 2 5.2 2 7 0"/><path d="M9 9.5v.5M15 9.5v.5"/><path d="M9.5 3.4C10 5 11 6 12.5 6"/>',
     yenile: '<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>'
   };
   const ikon = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IK[k]}</svg>`;
-  const SEKME = [['ozet', 'Özet'], ['ibadet', 'İbadet'], ['belge', 'Belgeler'], ['plan', 'Program'], ['yol', 'Yolculuk'], ['hesap', 'Hesap']];
+  const SEKME = [['ozet', 'Özet'], ['ibadet', 'İbadet'], ['cocuk', 'Çocuk'], ['belge', 'Belgeler'], ['plan', 'Program'], ['yol', 'Yolculuk'], ['hesap', 'Hesap']];
   const SY = Object.fromEntries(SEKME.map((x, i) => [x[0], i]));
 
   let kod = kodOku(), V = null, sonMetin = '', canli = false, ft = null, son = 0, aktif = 0;
@@ -237,73 +248,104 @@ ${B.diger.length ? bolum('Diğer', B.diger.length, B.diger.length, B.diger.map(s
   }
 
   /* ---------- İbadet rehberi ---------- */
-  let ibSek = 'rehber', tavafSay = 0, sayTur = 0, quizI = 0, quizP = 0, quizCevap = -1;
-  const rozet = (() => { try { return JSON.parse(localStorage.getItem('umre1448.rozet') || '[]'); } catch (e) { return []; } })();
+  let ibSek = 'rehber', cSek = '', tavafSay = 0, sayTur = 0, quizI = 0, quizP = 0, quizCevap = -1, telI = 0, kutla = '';
+  const yukleJ = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || d); } catch (e) { return JSON.parse(d); } };
+  const rozet = yukleJ('umre1448.rozet', '[]'), yildiz = yukleJ('umre1448.yildiz', '{}');
+  const yildizTop = () => Object.values(yildiz).reduce((a, b) => a + b, 0);
+  const yildizVer = (k, n) => { yildiz[k] = Math.max(yildiz[k] || 0, n); try { localStorage.setItem('umre1448.yildiz', JSON.stringify(yildiz)); } catch (e) { /* yok */ } };
+  const ADIM_IMG = ['ad-ihram', 'ad-telbiye', 'ad-tavaf', 'ad-zemzem', 'ad-say', 'ad-tiras'];
+  const YASAK_IK = { giyim: 'gomlek', koku: 'koku', sac: 'makas', tirnak: 'tirnak', esler: 'kalp', av: 'av', bitki: 'yaprak', soz: 'konus' };
+  const TELBIYE = ['Lebbeyk', 'Allâhümme', 'lebbeyk.', 'Lebbeyke', 'lâ şerîke', 'leke', 'lebbeyk.', 'İnne\'l-hamde', 've\'n-ni\'mete', 'leke', 've\'l-mülk.', 'Lâ şerîke', 'lek.'];
   const CIZIM = {
     tavaf: n => `<svg class="cz" viewBox="0 0 360 300" role="img" aria-label="Tavaf: Kâbe solda kalacak şekilde 7 tur">
-<defs><marker id="ok1" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#0b5a41"/></marker></defs>
-<ellipse cx="180" cy="150" rx="160" ry="134" fill="#f3efe6" stroke="#e2dccf"/>
-<path d="M290 52 A130 112 0 1 0 312 120" fill="none" stroke="#0b5a41" stroke-width="3" stroke-dasharray="7 6" marker-end="url(#ok1)"/>
-<path d="M118 112 Q70 150 118 188" fill="none" stroke="#c9bfa9" stroke-width="7" stroke-linecap="round"/>
-<rect x="128" y="102" width="96" height="96" rx="3" fill="#161616"/><rect x="128" y="124" width="96" height="9" fill="#d9b25f"/>
-<rect x="188" y="102" width="14" height="5" fill="#d9b25f"/>
-<circle cx="224" cy="102" r="8" fill="#0b5a41" stroke="#fff" stroke-width="2"/><circle cx="224" cy="198" r="6" fill="#9a6c12" stroke="#fff" stroke-width="2"/>
-<path d="M205 64 q8 -10 16 0 v12 h-16z" fill="#d9b25f"/>
-<line x1="224" y1="102" x2="352" y2="40" stroke="#0b5a41" stroke-width="2"/>
-<text x="350" y="32" text-anchor="end" class="czb">Başlangıç: Hacerü'l-Esved</text>
-<text x="213" y="58" text-anchor="middle" class="czt">Makam-ı İbrahim</text>
-<text x="195" y="95" text-anchor="middle" class="czt">Kapı</text>
-<text x="58" y="154" text-anchor="middle" class="czt">Hicr</text>
-<text x="238" y="226" class="czt">Rükn-i Yemânî</text>
-<text x="176" y="160" text-anchor="middle" fill="#fff" class="czt">Kâbe</text>
-${n !== undefined ? `<circle class="hac" cx="${180 + Math.cos(-0.7 - n * 0.9) * 140}" cy="${150 + Math.sin(-0.7 - n * 0.9) * 120}" r="10" fill="#e9c46a" stroke="#0b5a41" stroke-width="3"/>` : ''}
+<defs><marker id="ok1" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#e9c46a"/></marker><radialGradient id="zm" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="#f7f2e6"/><stop offset="1" stop-color="#e6dcc6"/></radialGradient></defs>
+<rect width="360" height="300" rx="22" fill="#10273d"/>
+<ellipse cx="180" cy="155" rx="160" ry="130" fill="url(#zm)"/>
+<path d="M290 57 A130 105 0 1 0 312 125" fill="none" stroke="#0b5a41" stroke-width="4" stroke-dasharray="8 7" marker-end="url(#ok1)"/>
+<path d="M118 117 Q72 155 118 193" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round"/><path d="M118 117 Q72 155 118 193" fill="none" stroke="#cdbf9f" stroke-width="2"/>
+<rect x="128" y="107" width="96" height="96" rx="3" fill="#141414"/><rect x="128" y="129" width="96" height="9" fill="#d9b25f"/>
+<rect x="186" y="107" width="16" height="5" fill="#d9b25f"/>
+<circle cx="224" cy="107" r="9" fill="#1f9d62" stroke="#fff" stroke-width="2.5"/><circle cx="224" cy="203" r="7" fill="#c8961f" stroke="#fff" stroke-width="2"/>
+<path d="M203 66 q9 -12 18 0 v13 h-18z" fill="#d9b25f"/>
+<line x1="233" y1="102" x2="350" y2="40" stroke="#1f9d62" stroke-width="2.5"/>
+<rect x="208" y="16" width="146" height="24" rx="12" fill="#1f9d62"/><text x="281" y="32" text-anchor="middle" class="czw">Başla: Hacerü'l-Esved</text>
+<text x="212" y="60" text-anchor="middle" class="czt">Makam-ı İbrahim</text>
+<text x="194" y="100" text-anchor="middle" class="czt">Kapı</text>
+<text x="112" y="122" text-anchor="middle" class="czt">Hicr</text>
+<text x="226" y="234" text-anchor="middle" class="czt">Rükn-i Yemânî</text>
+<text x="176" y="166" text-anchor="middle" class="czw">KÂBE</text>
+<text x="180" y="292" text-anchor="middle" class="czy">Kâbe solunda · saat yönünün tersine · 7 şavt</text>
+${n !== undefined ? `<g class="hac" transform="translate(${(180 + Math.cos(-0.7 - n * 0.8976) * 140).toFixed(1)} ${(155 + Math.sin(-0.7 - n * 0.8976) * 112).toFixed(1)})"><circle r="15" fill="#f7c33a" stroke="#fff" stroke-width="3"/><text y="5" text-anchor="middle" class="czn">${n}</text></g>` : ''}
 </svg>`,
-    say: () => `<svg class="cz" viewBox="0 0 360 170" role="img" aria-label="Sa'y: Safa'dan Merve'ye 7 şavt">
-<rect x="20" y="60" width="320" height="50" rx="10" fill="#f3efe6" stroke="#e2dccf"/>
-<rect x="140" y="60" width="80" height="50" fill="#d8efe3"/><line x1="140" y1="56" x2="140" y2="114" stroke="#1f9d62" stroke-width="5"/><line x1="220" y1="56" x2="220" y2="114" stroke="#1f9d62" stroke-width="5"/>
-<path d="M10 120 Q30 70 60 120Z" fill="#c9b48e"/><path d="M300 120 Q330 76 352 120Z" fill="#c9b48e"/>
-<text x="38" y="140" text-anchor="middle" class="czb">Safa</text><text x="325" y="140" text-anchor="middle" class="czb">Merve</text>
-<text x="180" y="50" text-anchor="middle" class="czt">Yeşil ışıklar: erkekler hafifçe koşar</text>
-${[1, 2, 3, 4, 5, 6, 7].map(i => `<text x="${i % 2 ? 300 : 60}" y="${82 + ((i - 1) >> 1) * 8}" text-anchor="middle" class="czs">${i}</text>`).join('')}
-<path d="M70 78 H290" stroke="#0b5a41" stroke-width="2.5" marker-end="url(#ok2)"/><path d="M290 96 H70" stroke="#9a6c12" stroke-width="2.5" marker-end="url(#ok3)"/>
-<defs><marker id="ok2" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#0b5a41"/></marker><marker id="ok3" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#9a6c12"/></marker></defs>
-<text x="180" y="162" text-anchor="middle" class="czt">Safa → Merve = 1 · Merve → Safa = 2 … 7. şavt Merve'de biter</text>
+    say: () => `<svg class="cz" viewBox="0 0 360 190" role="img" aria-label="Sa'y: Safa'dan Merve'ye 7 şavt">
+<defs><marker id="ok2" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#0b5a41"/></marker><marker id="ok3" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#c8961f"/></marker></defs>
+<rect width="360" height="190" rx="22" fill="#fdf1e4"/>
+<path d="M6 140 Q36 70 70 140Z" fill="#c9a06b"/><path d="M290 140 Q324 78 356 140Z" fill="#c9a06b"/>
+<rect x="60" y="86" width="240" height="50" rx="8" fill="#fff"/>
+<rect x="140" y="86" width="80" height="50" fill="#d8efe3"/><rect x="137" y="74" width="6" height="70" rx="3" fill="#1f9d62"/><rect x="217" y="74" width="6" height="70" rx="3" fill="#1f9d62"/>
+<path d="M78 102 H284" stroke="#0b5a41" stroke-width="3" marker-end="url(#ok2)"/><path d="M284 120 H78" stroke="#c8961f" stroke-width="3" marker-end="url(#ok3)"/>
+<text x="38" y="162" text-anchor="middle" class="czb">SAFA</text><text x="322" y="162" text-anchor="middle" class="czb">MERVE</text>
+<text x="38" y="178" text-anchor="middle" class="czt">başla</text><text x="322" y="178" text-anchor="middle" class="czt">7. şavt burada biter</text>
+<rect x="104" y="28" width="152" height="26" rx="13" fill="#1f9d62"/><text x="180" y="45" text-anchor="middle" class="czw">Yeşil ışıklar arası: hervele</text>
+<text x="180" y="72" text-anchor="middle" class="czt">Safa → Merve 1 · Merve → Safa 2</text>
 </svg>`
   };
 
   function duaKart(k, kucuk) {
     const d = (window.IBADET.dualar || {})[k]; if (!d) return '';
-    return `<article class="card dua${kucuk ? ' kc' : ''}"><div class="pad"><div class="row"><div><small class="eb">${esc(d.ne)}</small><h3>${esc(d.ad)}</h3></div><button class="dinle" data-act="seslen" data-k="${esc(k)}" aria-label="Okunuşu sesli oku">${ikon('ses')}</button></div>
-<p class="ar" lang="ar" dir="rtl">${esc(d.ar)}</p><p class="okn">${esc(d.ok)}</p><p class="mea">${esc(d.tr)}</p><p class="kyn">${ikon('kitap')}${esc(d.kay)}</p></div></article>`;
+    return `<article class="dua${kucuk ? ' kc' : ''}"><div class="dua-u"><div><small>${esc(d.ne)}</small><h3>${esc(d.ad)}</h3></div><button class="dinle" data-act="seslen" data-k="${esc(k)}" aria-label="Arapçasını sesli dinle">${ikon('ses')}</button></div>
+<p class="ar" lang="ar" dir="rtl">${esc(d.ar)}</p><div class="dua-a"><p class="etk">Okunuşu</p><p class="okn">${esc(d.ok)}</p><p class="etk">Anlamı</p><p class="mea">${esc(d.tr)}</p><p class="kyn">${ikon('kitap')}${esc(d.kay)}</p></div></article>`;
   }
 
   function ibadet() {
-    const IB = window.IBADET || { adimlar: [], dualar: {}, kurallar: {}, hikayeler: [], quiz: [], rozetler: [] };
-    const SEK = [['rehber', 'Adım adım'], ['dua', 'Dualar'], ['kural', 'Kurallar'], ['hikaye', 'Hikâyeler'], ['cocuk', 'Çocuklar']];
-    const seg = `<div class="seg ib" role="tablist">${SEK.map(s => `<button data-act="isek" data-s="${s[0]}" role="tab" aria-selected="${ibSek === s[0]}">${s[1]}</button>`).join('')}</div>`;
+    const IB = window.IBADET || { adimlar: [], dualar: {}, kurallar: {}, hikayeler: [] };
+    const SEK = [['rehber', 'Adım adım', 'adim'], ['dua', 'Dualar', 'ses'], ['kural', 'Kurallar', 'kitap'], ['hikaye', 'Hikâyeler', 'yildiz']];
+    const seg = `<div class="ibs" role="tablist">${SEK.map(s => `<button data-act="isek" data-s="${s[0]}" role="tab" aria-selected="${ibSek === s[0]}">${ikon(s[2])}<span>${s[1]}</span></button>`).join('')}</div>`;
     let g = '';
     if (ibSek === 'rehber') {
-      g = `<div class="ibh"><img src="gorseller/kabe.svg" alt=""><div><p>Umre 6 adımda</p><small>İhram › Telbiye › Tavaf › Namaz ve zemzem › Sa'y › Tıraş</small></div></div>
-<ol class="adim">${IB.adimlar.map(a => `<li><details${a.no === 3 ? ' open' : ''}><summary><span class="an">${a.no}</span><span class="at2"><b>${esc(a.ad)}</b><small>${esc(a.yer)}</small></span></summary>
-<div class="ai"><p class="ao">${esc(a.ozet)}</p>${a.cizim ? CIZIM[a.cizim]() : ''}<ul class="bul">${lis(a.madde)}</ul>${(a.dua || []).map(k => duaKart(k, true)).join('')}</div></details></li>`).join('')}</ol>`;
+      g = `<ol class="yolh">${IB.adimlar.map((a, i) => `<li><img class="yb" src="gorseller/${ADIM_IMG[i]}.svg" alt=""><details${a.no === 3 ? ' open' : ''}><summary><span class="at2"><em>${a.no}. adım</em><b>${esc(a.ad)}</b><small>${esc(a.yer)}</small></span></summary>
+<div class="ai"><p class="ao">${esc(a.ozet)}</p>${a.cizim ? CIZIM[a.cizim]() : ''}<ul class="tik">${(a.madde || []).map(m => `<li>${ikon('tik')}<span>${esc(m)}</span></li>`).join('')}</ul>${(a.dua || []).map(k => duaKart(k, true)).join('')}</div></details></li>`).join('')}</ol>`;
     } else if (ibSek === 'dua') {
-      g = Object.keys(IB.dualar).map(k => duaKart(k)).join('') + '<p class="mut sm">Okunuş, Türkçe harflerle yaklaşık telaffuzdur. Mümkünse Arapçasından ya da bir hocadan dinleyerek öğren.</p>';
+      g = Object.keys(IB.dualar).map(k => duaKart(k)).join('') + '<p class="mut sm">Okunuş, Türkçe harflerle yaklaşık telaffuzdur. Arapçasını bir hocadan dinleyerek öğrenmek en sağlıklısıdır.</p>';
     } else if (ibSek === 'kural') {
-      const K = IB.kurallar, blok = (b, l, c) => `<section class="card pad kb ${c}"><h3>${b}</h3><ul>${lis(l)}</ul></section>`;
-      g = `${blok('Farzlar', K.farz, 'fz')}${blok('Vacipler', K.vacip, 'vc')}${blok('Sünnetler', K.sunnet, 'sn')}
-<section class="card pad"><h3>İhram yasakları</h3><ul class="yas">${(K.yasak || []).map(y => `<li><span class="yi">${ikon('yasak')}</span><span>${esc(y[0])}</span></li>`).join('')}</ul><p class="kilit uyari">${ikon('bilgi')}<span>${esc(K.not)}</span></p></section>
-<p class="kyn">${ikon('kitap')}Hanefî mezhebine göre; Diyanet İşleri Başkanlığı, Hac İlmihali</p>`;
-    } else if (ibSek === 'hikaye') {
-      g = IB.hikayeler.map(h => `<article class="card hk"><img class="ban" src="gorseller/${esc(h.img)}.svg" alt="" loading="lazy"><div class="pad"><small class="eb">${esc(h.yer)}</small><h3>${esc(h.ad)}</h3><p class="cz-c">${ikon('yildiz')}<span>${esc(h.cocuk)}</span></p><p>${esc(h.metin)}</p><p class="kyn">${ikon('kitap')}${esc(h.kay)}</p></div></article>`).join('');
+      const K = IB.kurallar, blok = (b, alt, l, c, ik) => `<section class="kb ${c}"><div class="kb-u"><span>${ikon(ik)}</span><div><h3>${b}</h3><small>${alt}</small></div></div><ul>${l.map(x => `<li>${esc(x)}</li>`).join('')}</ul></section>`;
+      g = `<div class="kbs">${blok('Farzlar', 'Yapılmazsa umre olmaz', K.farz, 'fz', 'yildiz')}${blok('Vacipler', 'Terk edilirse ceza gerekir', K.vacip, 'vc', 'tik')}${blok('Sünnetler', 'Sevabı artırır', K.sunnet, 'sn', 'kalp')}</div>
+<section class="card pad"><h3>İhram yasakları</h3><p class="mut sm">İhrama girdiğin andan tıraş olana kadar</p><div class="yasg">${(K.yasak || []).map(y => `<div class="yt3"><span class="yi">${ikon(YASAK_IK[y[1]] || 'yasak')}<i></i></span><p>${esc(y[0])}</p></div>`).join('')}</div>
+<p class="kilit uyari">${ikon('bilgi')}<span>${esc(K.not)}</span></p></section><p class="kyn">${ikon('kitap')}Hanefî mezhebine göre; Diyanet İşleri Başkanlığı, Hac İlmihali</p>`;
     } else {
-      const q = IB.quiz[quizI];
-      g = `<section class="card pad oyun"><div class="row"><h3>Tavaf oyunu</h3><span class="say${tavafSay >= 7 ? ' tam' : ''}">${tavafSay}/7</span></div><p class="sm">Kâbe'ye her dokunuşta bir tur at. Kâbe hep solunda kalsın!</p>
-<button class="tvf" data-act="tavaf" aria-label="Bir tur at">${CIZIM.tavaf(tavafSay)}</button>${tavafSay >= 7 ? '<p class="tebrik">🎉 Maşallah! Tavafı tamamladın. Şimdi iki rekât namaz ve zemzem!</p><button class="lnk" data-act="tsifir">Yeniden başla</button>' : ''}</section>
-<section class="card pad oyun"><div class="row"><h3>Sa'y oyunu</h3><span class="say${sayTur >= 7 ? ' tam' : ''}">${sayTur}/7</span></div><div class="syol"><span>Safa</span><button class="sy-b" data-act="say" aria-label="Bir şavt yürü"><i style="left:${sayTur % 2 ? 82 : 4}%">🚶</i></button><span>Merve</span></div>${sayTur >= 7 ? '<p class="tebrik">🎉 Merve\'de bitirdin! Tıpkı Hz. Hacer gibi yedi kez yürüdün.</p><button class="lnk" data-act="ssifir">Yeniden başla</button>' : '<p class="sm mut">Yürüyen adama dokun.</p>'}</section>
-<section class="card pad oyun"><div class="row"><h3>Bil bakalım</h3><span class="say tam">${quizP} puan</span></div>${q ? `<p class="qs">${esc(q.s)}</p><div class="qc">${q.c.map((c, i) => `<button data-act="quiz" data-i="${i}" class="${quizCevap < 0 ? '' : i === q.d ? 'dogru' : i === quizCevap ? 'yanlis' : ''}"${quizCevap >= 0 ? ' disabled' : ''}>${esc(c)}</button>`).join('')}</div>${quizCevap >= 0 ? `<button class="btn genis" data-act="qsonraki">${quizI + 1 < IB.quiz.length ? 'Sonraki soru' : 'Bitir'}</button>` : ''}` : `<p class="tebrik">🎉 ${quizP}/${IB.quiz.length} doğru! Aferin.</p><button class="lnk" data-act="qsifir">Yeniden oyna</button>`}</section>
-<section class="card pad oyun"><h3>Rozet defterim</h3><p class="sm">Bir yeri gezince rozetine dokun ve topla.</p><div class="rz">${IB.rozetler.map(r => `<button data-act="rozet" data-k="${r[0]}" class="${rozet.includes(r[0]) ? 'var' : ''}"><img src="gorseller/${r[0] === 'tavaf' || r[0] === 'say' ? 'kabe' : r[0]}.svg" alt=""><span>${esc(r[1])}</span>${rozet.includes(r[0]) ? `<em>${ikon('tik')}</em>` : ''}</button>`).join('')}</div><p class="sm mut">${rozet.length}/${IB.rozetler.length} rozet</p></section>`;
+      g = IB.hikayeler.map(h => `<article class="hk"><div class="hk-g"><img src="gorseller/${esc(h.img)}.svg" alt="" loading="lazy"><div><small>${esc(h.yer)}</small><h3>${esc(h.ad)}</h3></div></div><div class="hk-i"><p class="hk-c"><img src="gorseller/deve.svg" alt=""><span>${esc(h.cocuk)}</span></p><p>${esc(h.metin)}</p><p class="kyn">${ikon('kitap')}${esc(h.kay)}</p></div></article>`).join('');
     }
-    return sayfa('ibadet', 'İbadet', `${seg}${g}`);
+    return `<section class="pane ibp" id="p-ibadet" aria-label="İbadet"><div class="in">${cevrim()}
+<header class="ibhero"><img src="gorseller/kabe.svg" alt=""><div><p class="eb2">Umre rehberi</p><h2>Adım adım umre</h2><p>Dualar, kurallar ve mübarek yerlerin hikâyeleri</p></div></header>${seg}${g}</div></section>`;
+  }
+
+  /* ---------- Çocuklar ---------- */
+  function cocuk() {
+    const IB = window.IBADET, top = yildizTop();
+    const OY = [['tavaf', 'Tavaf oyunu', 'Kâbe\'nin etrafında 7 tur', 'c-gece', 'ad-tavaf', tavafSay >= 7], ['say', 'Sa\'y yarışı', 'Safa\'dan Merve\'ye koş', 'c-mercan', 'ad-say', sayTur >= 7], ['telbiye', 'Telbiyeyi öğren', 'Kelimeleri sırayla bul', 'c-yesil', 'ad-telbiye', telI >= TELBIYE.length],
+      ['quiz', 'Bil bakalım', IB.quiz.length + ' soru', 'c-mor', 'oy-yildiz', quizI >= IB.quiz.length], ['rozet', 'Rozet defterim', rozet.length + '/' + IB.rozetler.length + ' rozet', 'c-sari', 'kuba', rozet.length >= IB.rozetler.length], ['hikaye', 'Hikâye saati', IB.hikayeler.length + ' hikâye', 'c-mavi', 'deve', false]];
+    const geri = `<button class="cgeri" data-act="csek" data-s="">${ikon('geri')}<span>Oyunlar</span></button>`;
+    let g;
+    if (!cSek) {
+      g = `<div class="cgrid">${OY.map(o => `<button class="ckart ${o[3]}" data-act="csek" data-s="${o[0]}"><img src="gorseller/${o[4]}.svg" alt=""><b>${o[1]}</b><small>${o[2]}</small>${o[5] ? '<em>✓ Bitti</em>' : ''}</button>`).join('')}</div>`;
+    } else if (cSek === 'tavaf') {
+      g = `${geri}<section class="coy c-gece"><h3>Tavaf oyunu</h3><p>Kâbe'ye dokun, bir tur at. Kâbe hep solunda!</p><button class="tvf" data-act="tavaf" aria-label="Bir tur at">${CIZIM.tavaf(tavafSay)}</button><div class="tur">${[1, 2, 3, 4, 5, 6, 7].map(i => `<i class="${i <= tavafSay ? 'v' : ''}">${i}</i>`).join('')}</div>${tavafSay >= 7 ? '<p class="ctb">Maşallah! Tavafı tamamladın. ⭐⭐⭐</p><button class="cbtn" data-act="tsifir">Yeniden oyna</button>' : ''}</section>`;
+    } else if (cSek === 'say') {
+      g = `${geri}<section class="coy c-mercan"><h3>Sa'y yarışı</h3><p>Deveye dokun, tepeler arasında yürüsün. Yedi kez!</p><div class="syol"><b>Safa</b><button class="sy-b" data-act="say" aria-label="Bir şavt yürü"><img src="gorseller/deve.svg" alt="" class="${sayTur % 2 ? 'sag' : ''}"><span class="isik"></span><span class="isik s2"></span></button><b>Merve</b></div><div class="tur">${[1, 2, 3, 4, 5, 6, 7].map(i => `<i class="${i <= sayTur ? 'v' : ''}">${i}</i>`).join('')}</div>${sayTur >= 7 ? '<p class="ctb">Aferin! Tıpkı Hz. Hacer gibi yedi kez yürüdün. ⭐⭐⭐</p><button class="cbtn" data-act="ssifir">Yeniden oyna</button>' : ''}</section>`;
+    } else if (cSek === 'telbiye') {
+      const bitti = telI >= TELBIYE.length, sira = TELBIYE.map((w, i) => [w, i]).sort((a, b) => (a[0].length * 7 + a[1] * 13) % 11 - (b[0].length * 7 + b[1] * 13) % 11);
+      g = `${geri}<section class="coy c-yesil"><h3>Telbiyeyi öğren</h3><p>Telbiyenin kelimelerine sırayla dokun.</p><p class="tcumle">${TELBIYE.map((w, i) => `<span class="${i < telI ? 'v' : ''}">${i < telI ? esc(w) : '•••'}</span>`).join(' ')}</p>${bitti ? `<p class="ctb">Harika! Telbiyeyi tamamladın. ⭐⭐</p><p class="ar" lang="ar" dir="rtl">${esc(IB.dualar.telbiye.ar)}</p><button class="cbtn" data-act="telsifir">Yeniden oyna</button>` : `<div class="tkel">${sira.map(([w, i]) => `<button data-act="tel" data-i="${i}"${i < telI ? ' disabled class="v"' : ''}>${esc(w)}</button>`).join('')}</div>`}</section>`;
+    } else if (cSek === 'quiz') {
+      const q = IB.quiz[quizI];
+      g = `${geri}<section class="coy c-mor"><div class="row"><h3>Bil bakalım</h3><span class="cpuan">⭐ ${quizP}</span></div>${q ? `<p class="qno">Soru ${quizI + 1}/${IB.quiz.length}</p><p class="qs">${esc(q.s)}</p><div class="qc">${q.c.map((c, i) => `<button data-act="quiz" data-i="${i}" class="${quizCevap < 0 ? '' : i === q.d ? 'dogru' : i === quizCevap ? 'yanlis' : 'sonuk'}"${quizCevap >= 0 ? ' disabled' : ''}><i>${'ABC'[i]}</i>${esc(c)}</button>`).join('')}</div>${quizCevap >= 0 ? `<p class="ctb">${quizCevap === q.d ? 'Doğru! 🎉' : 'Olsun, doğrusu yeşil olan.'}</p><button class="cbtn" data-act="qsonraki">${quizI + 1 < IB.quiz.length ? 'Sonraki soru ›' : 'Sonucu gör'}</button>` : ''}` : `<p class="ctb">${quizP}/${IB.quiz.length} doğru! ${quizP >= IB.quiz.length - 1 ? 'Süpersin! 🏆' : 'Aferin!'}</p><button class="cbtn" data-act="qsifir">Yeniden oyna</button>`}</section>`;
+    } else if (cSek === 'rozet') {
+      g = `${geri}<section class="coy c-sari"><h3>Rozet defterim</h3><p>Bir yeri gezince rozetine dokun, defterine yapıştır!</p><div class="rz">${IB.rozetler.map(r => `<button data-act="rozet" data-k="${r[0]}" class="${rozet.includes(r[0]) ? 'var' : ''}"><img src="gorseller/${r[0] === 'tavaf' ? 'ad-tavaf' : r[0] === 'say' ? 'ad-say' : r[0]}.svg" alt=""><span>${esc(r[1])}</span>${rozet.includes(r[0]) ? '<em>★</em>' : ''}</button>`).join('')}</div></section>`;
+    } else {
+      g = `${geri}${IB.hikayeler.map((h, i) => `<article class="chk"><img src="gorseller/${esc(h.img)}.svg" alt="" loading="lazy"><div><h3>${esc(h.ad)}</h3><p>${esc(h.cocuk)}</p><button class="cbtn kucuk" data-act="hdinle" data-i="${i}">${ikon('ses')}<span>Dinle</span></button></div></article>`).join('')}`;
+    }
+    return `<section class="pane cocuk" id="p-cocuk" aria-label="Çocuklar"><div class="in">
+<header class="chero"><img class="cbg" src="gorseller/balon.svg" alt=""><img class="cdeve" src="gorseller/deve.svg" alt=""><div class="cbal"><b>Merhaba küçük yolcu!</b><span>Ben Hamdi. Haydi umreyi oynayarak öğrenelim!</span></div><span class="cyil"><img src="gorseller/oy-yildiz.svg" alt="">${top}</span></header>
+${g}${kutla ? `<div class="konfeti" aria-hidden="true">${Array.from('🎉⭐✨🌙⭐🎉✨⭐').map((e, i) => `<i class="k${i}">${e}</i>`).join('')}</div>` : ''}</div></section>`;
   }
 
   /* ---------- Program (günler + ziyaret yerleri) ---------- */
@@ -379,7 +421,7 @@ ${(f.notes || []).length ? `<details class="dt2"><summary>Bagaj ve notlar</summa
   }
 
   function ciz() {
-    app.innerHTML = `<main class="pager" id="pager">${ozet()}${ibadet()}${belgeler()}${program()}${yolculuk()}${hesap()}</main>
+    app.innerHTML = `<main class="pager" id="pager">${ozet()}${ibadet()}${cocuk()}${belgeler()}${program()}${yolculuk()}${hesap()}</main>
 <nav class="tabbar" aria-label="Sayfalar"><div>${SEKME.map((s, i) => `<button data-git="${i}"${i === aktif ? ' aria-current="page"' : ''}>${ikon(s[0])}<span>${s[1]}</span></button>`).join('')}</div></nav>`;
     app.querySelectorAll('[data-w]').forEach(el => { el.style.width = el.dataset.w + '%'; });
     const pg = $('pager');
@@ -410,14 +452,19 @@ ${(f.notes || []).length ? `<details class="dt2"><summary>Bagaj ve notlar</summa
     if (a && a.dataset.act === 'yenile') yukle(true);
     if (a && a.dataset.act === 'kisi') { kisiSec = a.dataset.k || ''; try { localStorage.setItem('umre1448.kisi', kisiSec); } catch (x) { /* yok */ } yeniden(SY.belge); }
     if (a && a.dataset.act === 'isek') { ibSek = a.dataset.s; yeniden(SY.ibadet); $('p-ibadet').scrollTop = 0; }
-    if (a && a.dataset.act === 'tavaf') { if (tavafSay < 7) tavafSay++; yeniden(SY.ibadet); if (navigator.vibrate) navigator.vibrate(tavafSay >= 7 ? [60, 40, 120] : 20); }
-    if (a && a.dataset.act === 'tsifir') { tavafSay = 0; yeniden(SY.ibadet); }
-    if (a && a.dataset.act === 'say') { if (sayTur < 7) sayTur++; yeniden(SY.ibadet); }
-    if (a && a.dataset.act === 'ssifir') { sayTur = 0; yeniden(SY.ibadet); }
-    if (a && a.dataset.act === 'quiz' && quizCevap < 0) { quizCevap = Number(a.dataset.i); if (quizCevap === window.IBADET.quiz[quizI].d) quizP++; yeniden(SY.ibadet); }
-    if (a && a.dataset.act === 'qsonraki') { quizI++; quizCevap = -1; yeniden(SY.ibadet); }
-    if (a && a.dataset.act === 'qsifir') { quizI = 0; quizP = 0; quizCevap = -1; yeniden(SY.ibadet); }
-    if (a && a.dataset.act === 'rozet') { const k = a.dataset.k, i = rozet.indexOf(k); if (i < 0) rozet.push(k); else rozet.splice(i, 1); try { localStorage.setItem('umre1448.rozet', JSON.stringify(rozet)); } catch (x) { /* yok */ } yeniden(SY.ibadet); }
+    if (a && a.dataset.act === 'csek') { cSek = a.dataset.s; kutla = ''; yeniden(SY.cocuk); $('p-cocuk').scrollTop = 0; }
+    const yay = k => { kutla = k; if (navigator.vibrate) navigator.vibrate([60, 40, 120]); setTimeout(() => { kutla = ''; }, 2500); };
+    if (a && a.dataset.act === 'tavaf') { if (tavafSay < 7) { tavafSay++; if (tavafSay === 7) { yildizVer('tavaf', 3); yay('tavaf'); } else if (navigator.vibrate) navigator.vibrate(20); } yeniden(SY.cocuk); }
+    if (a && a.dataset.act === 'tsifir') { tavafSay = 0; yeniden(SY.cocuk); }
+    if (a && a.dataset.act === 'say') { if (sayTur < 7) { sayTur++; if (sayTur === 7) { yildizVer('say', 3); yay('say'); } } yeniden(SY.cocuk); }
+    if (a && a.dataset.act === 'ssifir') { sayTur = 0; yeniden(SY.cocuk); }
+    if (a && a.dataset.act === 'tel') { if (Number(a.dataset.i) === telI || TELBIYE[Number(a.dataset.i)] === TELBIYE[telI]) { telI++; if (telI >= TELBIYE.length) { yildizVer('telbiye', 2); yay('tel'); } } else { flash('Bir daha dene!'); if (navigator.vibrate) navigator.vibrate([30, 30, 30]); } yeniden(SY.cocuk); }
+    if (a && a.dataset.act === 'telsifir') { telI = 0; yeniden(SY.cocuk); }
+    if (a && a.dataset.act === 'quiz' && quizCevap < 0) { quizCevap = Number(a.dataset.i); if (quizCevap === window.IBADET.quiz[quizI].d) { quizP++; yildizVer('quiz', quizP); yay('q'); } yeniden(SY.cocuk); }
+    if (a && a.dataset.act === 'qsonraki') { quizI++; quizCevap = -1; kutla = ''; yeniden(SY.cocuk); }
+    if (a && a.dataset.act === 'qsifir') { quizI = 0; quizP = 0; quizCevap = -1; yeniden(SY.cocuk); }
+    if (a && a.dataset.act === 'rozet') { const k = a.dataset.k, i = rozet.indexOf(k); if (i < 0) { rozet.push(k); yay('r'); } else rozet.splice(i, 1); try { localStorage.setItem('umre1448.rozet', JSON.stringify(rozet)); } catch (x) { /* yok */ } yildizVer('rozet', rozet.length); yeniden(SY.cocuk); }
+    if (a && a.dataset.act === 'hdinle') { const h = window.IBADET.hikayeler[Number(a.dataset.i)]; if (h && 'speechSynthesis' in window) { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(h.ad + '. ' + h.cocuk); u.lang = 'tr-TR'; u.rate = 0.9; speechSynthesis.speak(u); } else flash('Bu telefonda sesli okuma yok.'); }
     if (a && a.dataset.act === 'seslen') { const d = window.IBADET.dualar[a.dataset.k]; if (d && 'speechSynthesis' in window) { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(d.ar); u.lang = 'ar-SA'; u.rate = 0.8; speechSynthesis.speak(u); } else flash('Bu telefonda sesli okuma yok.'); }
     if (a && a.dataset.act === 'psek') { progSek = a.dataset.s; yeniden(SY.plan); }
     if (a && a.dataset.act === 'yer') { progSek = 'yer'; yeniden(SY.plan); const z = V.info.ziyaret.findIndex(y => y.ad === a.dataset.ad), el = $('yer-' + z); if (el) { el.querySelector('details').open = true; el.scrollIntoView({ block: 'center' }); } }
