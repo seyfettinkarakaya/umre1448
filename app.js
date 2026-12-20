@@ -42,6 +42,8 @@
     harita: '<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
     indir: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
     bulut: '<path d="M3 3l18 18M8 8a5 5 0 0 0-1 9.8h10M15.5 7.4A5 5 0 0 1 19 12a4 4 0 0 1-.6 5.4"/>',
+    tik: '<path d="M5 12.5l4.5 4.5L19 7"/>',
+    kilit: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
     yenile: '<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>'
   };
   const ikon = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IK[k]}</svg>`;
@@ -89,6 +91,7 @@
     catch (e) { kod = ''; try { localStorage.removeItem(KOD); } catch (x) { /* yok */ } return kurulum('Aile kodu çalışmadı. WhatsApp grubundaki güncel linki aç.'); }
     sonMetin = metin;
     if (canli) { try { localStorage.setItem(ONB, metin); } catch (e) { /* dolu */ } }
+    await yerelOku();
     ciz();
     if (!canli) flash('İnternet yok; cihazdaki son kayıt gösteriliyor.');
   }
@@ -107,6 +110,20 @@
   const geceSay = x => parseInt((String(x.span).match(/(\d+)\s*gece/) || [])[1], 10) || 0;
   let kisiSec = (() => { try { return localStorage.getItem('umre1448.kisi') || ''; } catch (e) { return ''; } })();
   let progSek = 'gun';
+
+  /* ---------- belgeler yalnız bu telefonda (IndexedDB) ----------
+   * Dosya kullanıcının kendi telefonundan seçilir ve yalnız bu cihazın tarayıcı hafızasına yazılır.
+   * Hiçbir yere gönderilmez; depoda, sunucuda ya da şifreli veride belge yoktur. */
+  const did = u => (String(u || '').match(/\/d\/([\w-]{10,})/) || [])[1] || String(u || '');
+  let yerel = new Set();
+  const idb = () => new Promise((ok, no) => { const r = indexedDB.open('umre1448-belgeler', 1); r.onupgradeneeded = () => r.result.createObjectStore('b'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+  const islem = (kip, f) => idb().then(d => new Promise((ok, no) => { const t = d.transaction('b', kip), q = f(t.objectStore('b')); t.oncomplete = () => ok(q && q.result); t.onerror = () => no(t.error); }));
+  const bAl = k => islem('readonly', st => st.get(k));
+  const bKoy = (k, v) => islem('readwrite', st => st.put(v, k));
+  const bSil = k => islem('readwrite', st => st.delete(k));
+  const bTemizle = () => islem('readwrite', st => st.clear());
+  const yerelOku = () => islem('readonly', st => st.getAllKeys()).then(k => { yerel = new Set(k || []); }, () => { yerel = new Set(); });
+  let secilecek = '';
 
   function hesapla() {
     const od = { S: 0, M: 0 }, pay = { S: 0, M: 0 }; let top = 0;
@@ -185,13 +202,16 @@ ${acik.length ? `<section class="card pad"><div class="row"><h3>Eksikler</h3><sp
   function belgeler() {
     const B = belgeListe(), I = V.info, K = kisiler(), sec = K.includes(kisiSec) ? kisiSec : '';
     const RENK = { vize: 'vz', pasaport: 'ps', ucak: 'uc', otel: 'ot', diger: 'dg' }, IKON = { vize: 'vize', pasaport: 'pasaport', ucak: 'yol', otel: 'otel', diger: 'belge' };
-    const satir = x => `<li><a class="doc ${RENK[x.tur]}" href="${link(x.url)}" target="_blank" rel="noopener"><span class="di">${ikon(IKON[x.tur])}</span><span class="dt"><b>${esc(x.bas)}</b>${x.alt ? `<small>${esc(x.alt)}</small>` : ''}</span><span class="dk">${ikon('ok')}</span></a>${x.kod ? `<div class="dkod"><small>${x.tur === 'ucak' ? 'PNR' : 'Rez. no'}</small>${kopya(x.kod, x.tur === 'ucak' ? 'PNR' : 'Rezervasyon numarası')}</div>` : ''}</li>`;
+    const satir = x => { const k = did(x.url), v = yerel.has(k); return `<li><div class="doc ${RENK[x.tur]}">${v ? `<button class="da" data-act="ac" data-k="${esc(k)}" data-ad="${esc(x.bas)}">` : `<a class="da" href="${link(x.url)}" target="_blank" rel="noopener">`}<span class="di">${ikon(IKON[x.tur])}</span><span class="dt"><b>${esc(x.bas)}</b><small>${x.alt ? esc(x.alt) + ' · ' : ''}${v ? '<em class="tel">Telefonda</em>' : 'Drive'}</small></span>${v ? '</button>' : '</a>'}${v ? `<span class="dok" aria-hidden="true">${ikon('tik')}</span>` : `<button class="kay" data-act="kaydet" data-k="${esc(k)}" aria-label="${esc(x.bas)} belgesini telefona kaydet">${ikon('indir')}<span>Kaydet</span></button>`}</div>${x.kod ? `<div class="dkod"><small>${x.tur === 'ucak' ? 'PNR' : 'Rez. no'}</small>${kopya(x.kod, x.tur === 'ucak' ? 'PNR' : 'Rezervasyon numarası')}</div>` : ''}</li>`; };
     const yok = (bas, alt, tur) => `<li><div class="doc yok"><span class="di">${ikon(IKON[tur])}</span><span class="dt"><b>${esc(bas)}</b><small>${esc(alt)}</small></span><span class="chip todo">Henüz yok</span></div></li>`;
     const kisiBol = (liste, tur, eks, kim) => (kim || K).map(k => { const x = liste.find(y => trk(y.bas) === trk(k)); return x ? satir(kim ? Object.assign({}, x, { alt: tur === 'vize' ? 'Vize' : 'Pasaport' }) : x) : yok(k, eks, tur); }).join('') + (kim ? '' : liste.filter(y => !K.some(k => trk(k) === trk(y.bas))).map(satir).join(''));
     const otelEks = []; I.hotels.filter(h => h.status !== 'ok').forEach(h => h.rooms.filter(r => !r.rez).forEach(r => otelEks.push([r.who, `${h.name} · ${r.dates}`])));
     const bolum = (bas, say, top, ic) => `<section class="dsec"><div class="dsh"><h3>${bas}</h3><span class="${say >= top ? 'tam' : ''}">${say}/${top}</span></div><ul class="dlist card">${ic}</ul></section>`;
     const cipler = `<div class="kcip" role="group" aria-label="Kimin belgeleri">${['', ...K].map(k => `<button data-act="kisi" data-k="${esc(k)}"${k === sec ? ' aria-pressed="true"' : ''}>${k ? esc(k.split(' ')[0]) : 'Herkes'}</button>`).join('')}</div>`;
-    const indir = `<section class="card pad indir"><div class="row"><div><h3>İnternetsiz kullanım</h3><p class="mut sm">Belgeleri bir kez indir, havalimanında ve otelde internetsiz aç.</p></div></div><button class="btn genis" data-act="indir">${ikon('indir')}<span>Tüm belgeleri indir (${belgeSay()})</span></button></section>`;
+    const tum = Object.values(B).flat(), say = tum.filter(x => yerel.has(did(x.url))).length;
+    const indir = `<section class="card pad indir"><div class="row"><h3>İnternetsiz kullanım</h3><span class="say${say >= tum.length && tum.length ? ' tam' : ''}">${say}/${tum.length}</span></div>
+<p class="sm">Belgeyi önce Drive'dan telefonuna indir, sonra yanındaki <b>Kaydet</b>'e basıp o dosyayı seç. Bundan sonra internetsiz açılır.</p>
+<p class="kilit">${ikon('kilit')}<span>Belge yalnız bu telefonda durur, hiçbir yere gönderilmez. Her telefon kendi belgelerini ayrı kaydeder.</span></p>${say ? '<button class="lnk" data-act="temizle">Bu telefondaki kayıtları sil</button>' : ''}</section>`;
     let govde;
     if (sec) {
       const a = ailesi(sec), fil = l => l.filter(x => x.aile === 'H' || x.aile === a);
@@ -318,11 +338,34 @@ ${(f.notes || []).length ? `<details class="dt2"><summary>Bagaj ve notlar</summa
     if (a && a.dataset.act === 'psek') { progSek = a.dataset.s; yeniden(2); }
     if (a && a.dataset.act === 'yer') { progSek = 'yer'; yeniden(2); const z = V.info.ziyaret.findIndex(y => y.ad === a.dataset.ad), el = $('yer-' + z); if (el) { el.querySelector('details').open = true; el.scrollIntoView({ block: 'center' }); } }
     if (a && a.dataset.act === 'taksi') taksi(Number(a.dataset.i));
-    if (a && a.dataset.act === 'indir') flash('Belgeler indiriliyor…');
+    if (a && a.dataset.act === 'kaydet') { secilecek = a.dataset.k; const f = $('dosya'); f.value = ''; f.click(); }
+    if (a && a.dataset.act === 'ac') belgeAc(a.dataset.k, a.dataset.ad);
+    if (a && a.dataset.act === 'temizle') { if (confirm('Bu telefona kaydedilen tüm belgeler silinsin mi? Drive\'daki asılları etkilenmez.')) bTemizle().then(yerelOku).then(() => { yeniden(1); flash('Telefondaki kayıtlar silindi'); }); }
     if (a && a.dataset.act === 'pano') Promise.resolve().then(() => navigator.clipboard.readText()).then(t => kodKur(t), () => flash('Pano okunamadı; linki kutuya yapıştır.'));
   });
   document.addEventListener('click', e => { const k = e.target.closest('.tk [data-act="kapat"]') || (e.target.classList && e.target.classList.contains('tk') ? e.target : null); if (k) document.querySelector('.tk').remove(); });
   function yeniden(i) { const pg = $('pager'), y = pg ? pg.children[i].scrollTop : 0; ciz(); const p2 = $('pager'); if (p2) p2.children[i].scrollTop = y; }
+  document.addEventListener('change', e => {
+    if (e.target.id !== 'dosya' || !secilecek) return;
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    if (f.size > 40 * 1024 * 1024) { flash('Dosya çok büyük (40 MB üstü).'); return; }
+    if (!/^(application\/pdf|image\/)/.test(f.type || '') && !/\.(pdf|jpe?g|png|heic|webp)$/i.test(f.name)) { flash('PDF ya da fotoğraf seç.'); return; }
+    const k = secilecek; secilecek = '';
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { /* yok */ });
+    bKoy(k, { blob: f, ad: f.name, tip: f.type || (/\.pdf$/i.test(f.name) ? 'application/pdf' : 'image/jpeg'), t: Date.now() }).then(yerelOku).then(() => { yeniden(1); flash('Telefona kaydedildi; artık internetsiz açılır.'); }, () => flash('Kaydedilemedi; telefonda yer olmayabilir.'));
+  });
+  let acikUrl = '';
+  function belgeAc(k, ad) {
+    bAl(k).then(v => {
+      if (!v) { flash('Bu telefonda kayıt yok.'); return; }
+      if (acikUrl) URL.revokeObjectURL(acikUrl);
+      const blob = v.blob.type ? v.blob : new Blob([v.blob], { type: v.tip }); acikUrl = URL.createObjectURL(blob);
+      const d = document.createElement('div'); d.className = 'tk bg'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', ad || 'Belge');
+      d.innerHTML = `<div class="bg-in"><div class="row"><h3>${esc(ad || '')}</h3><button class="yen koyu" data-act="kapat" aria-label="Kapat">✕</button></div>${/^image\//.test(v.tip) ? `<img src="${acikUrl}" alt="${esc(ad || '')}">` : `<p class="mut">PDF · ${esc(v.ad || '')}</p>`}<a class="btn genis" href="${acikUrl}" target="_blank" rel="noopener">Tam ekran aç</a>${navigator.canShare && navigator.canShare({ files: [new File([blob], v.ad || 'belge', { type: v.tip })] }) ? '<button class="btn genis ikinci" data-act="paylas">Paylaş / Dosyalar\'a kaydet</button>' : ''}</div>`;
+      d.querySelector('[data-act="paylas"]') && d.querySelector('[data-act="paylas"]').addEventListener('click', () => navigator.share({ files: [new File([blob], v.ad || 'belge', { type: v.tip })] }).catch(() => { /* vazgeçildi */ }));
+      document.body.appendChild(d);
+    }, () => flash('Belge açılamadı.'));
+  }
   app.addEventListener('submit', e => { e.preventDefault(); kodKur(e.target.elements.l ? e.target.elements.l.value.trim() : ''); });
   function kodKur(metin) {
     const k = linktenKod(metin);
