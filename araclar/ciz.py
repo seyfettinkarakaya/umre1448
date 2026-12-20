@@ -25,12 +25,14 @@ def umbrellas(y,xs,c='#f6f1e7'):
 # 1 Kâbe — gece
 d=lg('s',[(0,'#0b1a2c'),(0.7,'#1e3a55'),(1,'#36577a')])+lg('m',[(0,'#efe9dc'),(1,'#cfc6b2')])
 b=sky('s')+stars(45,1,110)+'<path d="M344 34 a14 14 0 1 0 10 24 a11 11 0 1 1 -10 -24z" fill="#f3e3b3"/>'
-b+='<path d="M250 150 L250 70 L258 62 L258 40 L264 28 L270 40 L270 62 L278 70 L278 150 Z" fill="#14283d"/><circle cx="264" cy="50" r="6.5" fill="#e9d9a6"/><path d="M264 28 L264 14" stroke="#3c7a5a" stroke-width="2.5"/><circle cx="264" cy="12" r="2" fill="#d9b25f"/>'
+b+='<path d="M250 150 L250 70 L258 62 L258 40 L264 28 L270 40 L270 62 L278 70 L278 150 Z" fill="#2a4a6b"/><circle cx="264" cy="50" r="6.5" fill="#e9d9a6"/><path d="M264 28 L264 14" stroke="#3c7a5a" stroke-width="2.5"/><circle cx="264" cy="12" r="2" fill="#d9b25f"/>'
 b+='<rect x="0" y="128" width="400" height="30" fill="#132538"/>'+''.join(f'<rect x="{x}" y="{y}" width="5" height="{158-y}" fill="#18304a"/><circle cx="{x+2.5}" cy="{y-3}" r="1.5" fill="#e6c97a" opacity=".8"/>' for x,y in [(40,100),(92,96),(150,104),(318,100),(368,98)])
 b+='<ellipse cx="200" cy="200" rx="230" ry="62" fill="url(#m)"/><ellipse cx="200" cy="200" rx="150" ry="38" fill="none" stroke="#bdb39c" stroke-width="1" opacity=".6"/>'
 r=random.Random(7); b+=''.join(f'<circle cx="{200+math.cos(a)*rx:.1f}" cy="{198+math.sin(a)*ry:.1f}" r="1.6" fill="{r.choice(["#ffffff","#f4efe4","#e0d9c8","#cfc7b6"])}"/>' for a,rx,ry in [(r.uniform(0,6.28),r.uniform(90,170),r.uniform(22,42)) for _ in range(170)])
 b+='<path d="M168 196 L168 140 L210 130 L210 190 Z" fill="#0d0d0d"/><path d="M210 130 L240 140 L240 196 L210 190 Z" fill="#1d1d1d"/><path d="M168 140 L198 132 L240 140 L210 130 Z" fill="#2b2b2b"/>'
 b+='<path d="M168 152 L210 142 L210 148 L168 158 Z" fill="#d9b25f"/><path d="M210 142 L240 152 L240 158 L210 148 Z" fill="#b8913f"/><rect x="190" y="160" width="10" height="20" fill="#c9a24e" transform="skewY(-13) translate(0 46)"/>'
+b+='<path d="M166 190 Q126 196 128 176 Q131 158 166 154" fill="none" stroke="#ece6d8" stroke-width="5" stroke-linecap="round"/><path d="M166 190 Q126 196 128 176 Q131 158 166 154" fill="none" stroke="#c9bfa9" stroke-width="1.2" transform="translate(0 3)"/>'
+b+='<rect x="252" y="192" width="12" height="12" fill="#cfae5c"/><path d="M250 192 Q258 180 266 192 Z" fill="#e2c06a"/><rect x="255" y="195" width="6" height="9" fill="#8a6d2f" opacity=".6"/>'
 svg('kabe',d,b)
 
 # 2 Mescid-i Nebevi — gün batımı
@@ -38,7 +40,11 @@ d=lg('s',[(0,'#7a5b8c'),(0.45,'#e98e6b'),(1,'#f7c88a')])+lg('g',[(0,'#3aa06a'),(
 b=sky('s')+'<circle cx="320" cy="118" r="26" fill="#ffd9a0" opacity=".9"/>'
 b+='<rect x="0" y="150" width="400" height="90" fill="#efe7d8"/><rect x="0" y="120" width="400" height="34" fill="#f3ede2"/>'+''.join(f'<path d="M{x} 154 L{x} 134 Q{x+7} 124 {x+14} 134 L{x+14} 154 Z" fill="#cbbfa9"/>' for x in range(6,400,22))
 b+=minaret(60,122,80)+minaret(132,122,96)+minaret(268,122,96)+minaret(340,122,80)
-b+=f'<rect x="170" y="98" width="60" height="24" fill="#f3ede2"/>'+dome(200,100,26,'url(#g)','#bdf0cf')
+b+='<rect x="166" y="104" width="68" height="18" fill="#f3ede2"/><rect x="166" y="104" width="68" height="3" fill="#d9cfbd"/>'
+b+='<rect x="178" y="90" width="44" height="15" fill="#1f6e47"/><rect x="178" y="90" width="44" height="2.5" fill="#d9b25f"/>'+''.join(f'<rect x="{x}" y="94" width="3" height="8" rx="1.5" fill="#164f34"/>' for x in range(182,220,6))
+b+='<path d="M178 91 C178 62 222 62 222 91 Z" fill="url(#g)"/>'+''.join(f'<path d="M200 66 Q{200+dx} 76 {200+dx*1.6:.1f} 91" stroke="#185c3b" stroke-width="1" fill="none" opacity=".55"/>' for dx in (-14,-7,0,7,14))
+b+='<path d="M186 82 Q188 70 198 66" stroke="#bdf0cf" stroke-width="2.2" fill="none" opacity=".6"/><rect x="199.2" y="54" width="1.6" height="12" fill="#d9b25f"/><circle cx="200" cy="57" r="2" fill="#d9b25f"/><path d="M197 49 a4.5 4.5 0 1 0 6 -1.5 a3.4 3.4 0 1 1 -6 1.5z" fill="#d9b25f"/>'
+b+=dome(244,104,9,'#cfd6d4','#fff')
 b+=dome(110,122,12,'#efe9df','#fff')+dome(290,122,12,'#efe9df','#fff')
 b+=umbrellas(190,[30,90,150,250,310,370])+umbrellas(206,[60,120,280,340])
 svg('nebevi',d,b)

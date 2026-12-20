@@ -35,10 +35,19 @@
     pasaport: '<rect x="5" y="3" width="14" height="18" rx="2"/><circle cx="12" cy="10" r="3.2"/><path d="M12 6.8v6.4M8.8 10h6.4M9 17h6"/>',
     otel: '<path d="M3 21V8l9-5 9 5v13M3 21h18M9 21v-5h6v5M8 10h2M14 10h2"/>',
     hesap: '<rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18M16 15h2"/>',
+    kopya: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/>',
+    ok: '<path d="M9 6l6 6-6 6"/>',
+    taksi: '<path d="M5 13l1.6-4.8A2 2 0 0 1 8.5 7h7a2 2 0 0 1 1.9 1.2L19 13M4 13h16v5H4zM7 18v2M17 18v2M9 4h6"/><circle cx="7.5" cy="15.5" r=".8"/><circle cx="16.5" cy="15.5" r=".8"/>',
+    tel: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
+    harita: '<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+    indir: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
+    bulut: '<path d="M3 3l18 18M8 8a5 5 0 0 0-1 9.8h10M15.5 7.4A5 5 0 0 1 19 12a4 4 0 0 1-.6 5.4"/>',
+    tik: '<path d="M5 12.5l4.5 4.5L19 7"/>',
+    kilit: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
     yenile: '<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>'
   };
   const ikon = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IK[k]}</svg>`;
-  const SEKME = [['ozet', 'Özet'], ['belge', 'Belgeler'], ['plan', 'Program'], ['yol', 'Yolculuk'], ['ziyaret', 'Ziyaret'], ['is', 'İşler'], ['hesap', 'Hesap']];
+  const SEKME = [['ozet', 'Özet'], ['belge', 'Belgeler'], ['plan', 'Program'], ['yol', 'Yolculuk'], ['hesap', 'Hesap']];
 
   let kod = kodOku(), V = null, sonMetin = '', canli = false, ft = null, son = 0, aktif = 0;
 
@@ -82,16 +91,39 @@
     catch (e) { kod = ''; try { localStorage.removeItem(KOD); } catch (x) { /* yok */ } return kurulum('Aile kodu çalışmadı. WhatsApp grubundaki güncel linki aç.'); }
     sonMetin = metin;
     if (canli) { try { localStorage.setItem(ONB, metin); } catch (e) { /* dolu */ } }
+    await yerelOku();
     ciz();
     if (!canli) flash('İnternet yok; cihazdaki son kayıt gösteriliyor.');
   }
 
   /* ---------- parçalar ---------- */
-  const sayfa = (id, baslik, govde, ek) => `<section class="pane" id="p-${id}" aria-label="${baslik}"><div class="in"><div class="ph"><h2>${baslik}</h2>${ek ? `<span>${ek}</span>` : ''}</div>${govde}</div></section>`;
+  const sayfa = (id, baslik, govde, ek) => `<section class="pane" id="p-${id}" aria-label="${baslik}"><div class="in">${cevrim()}<header class="ph"><h2>${baslik}</h2>${ek ? `<span>${ek}</span>` : ''}</header>${govde}</div></section>`;
+  const cevrim = () => canli ? '' : `<p class="off">${ikon('bulut')}<span><b>İnternet yok.</b> ${esc(saat(V.up))} tarihli kayıt gösteriliyor.</span></p>`;
   const cip = st => st === 'ok' ? '<span class="chip ok">Alındı</span>' : st === 'kismen' ? '<span class="chip kis">Kısmen</span>' : '<span class="chip todo">Alınmadı</span>';
-  const kopya = (v, l) => `<button class="code" data-copy="${esc(v)}" aria-label="${esc(l)} ${esc(v)}, kopyala">${esc(v)}</button>`;
+  const kopya = (v, l) => `<button class="code" data-copy="${esc(v)}" aria-label="${esc(l)} ${esc(v)}, kopyala"><span>${esc(v)}</span>${ikon('kopya')}</button>`;
   const lis = a => (a || []).map(x => `<li>${esc(x)}</li>`).join('');
   const sehirBugun = () => { const g = V.info.days.find(x => x.d === bugun()); return g ? g.c : (bugun() > V.info.days[V.info.days.length - 1].d ? 'mek' : 'med'); };
+  const kisiler = () => V.info.people.S.concat(V.info.people.M);
+  const ailesi = k => V.info.people.S.includes(k) ? 'S' : V.info.people.M.includes(k) ? 'M' : '';
+  const trk = s => String(s || '').toLocaleLowerCase('tr');
+  const saatAyir = s => { const m = String(s).match(/^(~?\d{1,2}:\d{2}(?:[–-]\d{1,2}:\d{2})?)\s+(.*)$/); return m ? [m[1], m[2]] : ['', s]; };
+  const geceSay = x => parseInt((String(x.span).match(/(\d+)\s*gece/) || [])[1], 10) || 0;
+  let kisiSec = (() => { try { return localStorage.getItem('umre1448.kisi') || ''; } catch (e) { return ''; } })();
+  let progSek = 'gun';
+
+  /* ---------- belgeler yalnız bu telefonda (IndexedDB) ----------
+   * Dosya kullanıcının kendi telefonundan seçilir ve yalnız bu cihazın tarayıcı hafızasına yazılır.
+   * Hiçbir yere gönderilmez; depoda, sunucuda ya da şifreli veride belge yoktur. */
+  const did = u => (String(u || '').match(/\/d\/([\w-]{10,})/) || [])[1] || String(u || '');
+  let yerel = new Set();
+  const idb = () => new Promise((ok, no) => { const r = indexedDB.open('umre1448-belgeler', 1); r.onupgradeneeded = () => r.result.createObjectStore('b'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+  const islem = (kip, f) => idb().then(d => new Promise((ok, no) => { const t = d.transaction('b', kip), q = f(t.objectStore('b')); t.oncomplete = () => ok(q && q.result); t.onerror = () => no(t.error); }));
+  const bAl = k => islem('readonly', st => st.get(k));
+  const bKoy = (k, v) => islem('readwrite', st => st.put(v, k));
+  const bSil = k => islem('readwrite', st => st.delete(k));
+  const bTemizle = () => islem('readwrite', st => st.clear());
+  const yerelOku = () => islem('readonly', st => st.getAllKeys()).then(k => { yerel = new Set(k || []); }, () => { yerel = new Set(); });
+  let secilecek = '';
 
   function hesapla() {
     const od = { S: 0, M: 0 }, pay = { S: 0, M: 0 }; let top = 0;
@@ -99,138 +131,186 @@
     return { od, pay, top, f: od.S - pay.S };
   }
 
-  function ozet() {
-    const I = V.info, t = bugun(), sonGun = I.days[I.days.length - 1].d, gun = I.days.find(x => x.d === t);
-    let buyuk, alt;
-    if (gun) { buyuk = gun.t; alt = 'Bugün · ' + SEHIR[gun.c]; }
-    else if (t > sonGun) { buyuk = 'Allah kabul etsin'; alt = 'Hayırlı yolculuklar'; }
-    else { buyuk = Math.max(0, Math.ceil((new Date(I.dep) - new Date()) / 864e5)) + ' gün'; alt = 'yola çıkışa · ' + I.depText; }
-    const c = sehirBugun(), ucus = I.flights.find(f => f.status === 'ok') || I.flights[0];
-    const otel = I.hotels.find(h => h.city === (c === 'mek' ? 'Mekke' : 'Medine')) || I.hotels[0];
-    const acik = V.todos.filter(x => !x.done).length, h = hesapla();
-    const notlar = V.notes.slice(0, 3).map(n => `<li><time>${esc(fd(n.d))}</time><p>${esc(n.t)}</p></li>`).join('');
-    return `<section class="pane" id="p-ozet" aria-label="Özet"><div class="in">
-<div class="hero"><img src="gorseller/${c === 'mek' ? 'kabe' : 'nebevi'}.svg" alt="">
-<div class="ov"><div class="top"><div><p class="ttl">Umre 1448</p><p class="dt">${esc(I.dates)}</p></div><button class="yen" data-act="yenile" aria-label="Yenile">${ikon('yenile')}</button></div>
-<div><p class="big">${esc(buyuk)}</p><p class="sub">${esc(alt)}</p></div></div></div>
-<div class="tiles">
-<button class="tile wide" data-git="1"><span class="ti">${ikon('belge')}</span><div><small>Resmi evraklar</small><b>Vize, bilet, otel, pasaport</b><span>${belgeSay()} belge · tek dokunuşla aç</span></div></button>
-<button class="tile" data-git="3"><small>${esc(ucus.dir)} uçuşu</small><b>${esc(ucus.ft)} ${esc(ucus.fc)} → ${esc(ucus.tc)}</b><span>${esc(ucus.date)}</span></button>
-<button class="tile" data-git="3"><small>Otel · ${esc(otel.city)}</small><b>${esc(otel.name)}</b><span>${esc(otel.span)}</span></button>
-<button class="tile" data-git="5"><small>Yapılacaklar</small><b>${acik} iş açık</b><span>${V.todos.length - acik} iş bitti</span></button>
-<button class="tile" data-git="6"><small>Bütçe</small><b>${tl(butce().tahTop)}</b><span>${tl(h.top)} ödendi</span></button>
-</div>
-<div class="card pad"><h3>Duyurular</h3><ul class="notes">${notlar || '<li class="mut">Henüz duyuru yok.</li>'}</ul></div>
-<p class="durum">${canli ? 'Güncel' : 'Çevrimdışı kayıt'} · son güncelleme ${esc(saat(V.up))} · yana kaydır</p>
-</div></section>`;
-  }
-
+  /* ---------- belgeler: türe göre sınıflama ---------- */
   function belgeListe() {
     const out = { vize: [], ucak: [], otel: [], pasaport: [], diger: [] };
     (Array.isArray(V.belgeler) ? V.belgeler : []).forEach(g => (g.dosyalar || []).forEach(x => {
       const ad = String(x.ad || ''), p = ad.split(/\s+-\s+/);
-      let tur = /pasaport/i.test(g.ad) ? 'pasaport' : /^vize/i.test(ad) ? 'vize' : /^(uçak|bilet)/i.test(ad) ? 'ucak' : /^otel/i.test(ad) ? 'otel' : 'diger';
-      let bas = tur === 'pasaport' ? ad : p.length > 1 ? p.slice(1).join(' - ') : ad, alt = '';
-      if (tur === 'otel') { const c = p[0].replace(/^otel\s*/i, ''), h = V.info.hotels.find(o => o.city === c); alt = h ? `${h.name} · ${c}` : c; bas = bas.charAt(0).toLocaleUpperCase('tr') + bas.slice(1); }
-      if (tur === 'ucak') { alt = 'Uçak bileti'; }
-      out[tur].push({ bas, alt, url: x.url });
+      const tur = /pasaport/i.test(g.ad) ? 'pasaport' : /^vize/i.test(ad) ? 'vize' : /^(uçak|bilet)/i.test(ad) ? 'ucak' : /^otel/i.test(ad) ? 'otel' : 'diger';
+      let bas = tur === 'pasaport' ? ad : p.length > 1 ? p.slice(1).join(' - ') : ad, alt = '', kod = '', aile = '';
+      if (tur === 'otel') {
+        const c = p[0].replace(/^otel\s*/i, ''), h = V.info.hotels.find(o => o.city === c);
+        bas = bas.charAt(0).toLocaleUpperCase('tr') + bas.slice(1); alt = h ? `${h.name} · ${c}` : c;
+        aile = /seyfettin/i.test(bas) ? 'S' : /mehmet/i.test(bas) ? 'M' : 'H';
+        if (h) { const r = h.rooms.find(r => aile === 'H' ? /herkes/i.test(r.who) : (aile === 'S' ? /seyfettin/i : /mehmet/i).test(r.who) && bas.includes(String(r.dates).split(' ')[0].split('–')[0])); if (r && r.rez) kod = r.rez; }
+      }
+      if (tur === 'ucak') { const m = ad.match(/\(([A-Z0-9]{5,8})\)/); kod = m ? m[1] : ''; bas = bas.replace(/\s*\([A-Z0-9]{5,8}\)/, ''); alt = 'Uçak bileti · 6 yolcu'; aile = 'H'; }
+      out[tur].push({ bas, alt, url: x.url, kod, aile, tur });
     }));
     return out;
   }
-  const belgeSay = () => { const b = belgeListe(); return Object.values(b).reduce((a, x) => a + x.length, 0); };
+  const belgeSay = () => Object.values(belgeListe()).reduce((a, x) => a + x.length, 0);
 
+  function hazirlik() {
+    const B = belgeListe(), K = kisiler(), I = V.info;
+    const var_ = (l, k) => l.some(y => trk(y.bas) === trk(k));
+    const oda = I.hotels.reduce((a, h) => a + h.rooms.length, 0), odaOk = I.hotels.reduce((a, h) => a + h.rooms.filter(r => r.rez || h.status === 'ok').length, 0);
+    return [
+      ['vize', 'Vize', K.filter(k => var_(B.vize, k)).length, K.length],
+      ['pasaport', 'Pasaport', K.filter(k => var_(B.pasaport, k)).length, K.length],
+      ['yol', 'Uçak', I.flights.filter(f => f.status === 'ok').length, I.flights.length],
+      ['otel', 'Otel', odaOk, oda]
+    ];
+  }
+
+  /* ---------- Özet / Bugün ---------- */
+  function ozet() {
+    const I = V.info, t = bugun(), ilk = I.days[0].d, sonGun = I.days[I.days.length - 1].d, gun = I.days.find(x => x.d === t);
+    const c = sehirBugun(), yolda = !!gun;
+    let buyuk, alt;
+    if (gun) { buyuk = gun.t; alt = `${fd(gun.d)} · ${SEHIR[gun.c]}`; }
+    else if (t > sonGun) { buyuk = 'Allah kabul etsin'; alt = 'Hayırlı yolculuklar'; }
+    else { buyuk = Math.max(0, Math.ceil((new Date(I.dep) - new Date()) / 864e5)) + ' gün'; alt = 'yola çıkışa · ' + I.depText; }
+    const ucus = I.flights.find(f => f.status === 'ok' && (!yolda || t < '2027-01-27')) || I.flights[0];
+    const sonraki = yolda && t >= '2027-01-18' ? I.flights[I.flights.length - 1] : ucus;
+    const otel = I.hotels.find(h => h.city === (c === 'mek' ? 'Mekke' : 'Medine')) || I.hotels[0], oi = I.hotels.indexOf(otel);
+    const H = hazirlik();
+    const hz = H.map(x => `<button class="hz${x[2] >= x[3] ? ' tam' : ''}" data-git="1"><span>${ikon(x[0])}</span><b>${x[2]}/${x[3]}</b><small>${x[1]}</small></button>`).join('');
+    const acik = V.todos.filter(x => !x.done);
+    const eks = acik.slice(0, 5).map(x => `<li><span class="kim k${esc(x.w)}">${esc(WHO[x.w] || '')}</span><p>${esc(x.t)}${x.due ? ` <small>son gün ${esc(fd(x.due))}</small>` : ''}</p></li>`).join('');
+    const notlar = V.notes.slice(0, 3).map(n => `<li><time>${esc(fd(n.d))}</time><p>${esc(n.t)}</p></li>`).join('');
+    const bugunKart = gun ? `<section class="card pad bugun"><div class="row"><h3>Bugünün programı</h3><span class="chip ${gun.c}">${SEHIR[gun.c]}</span></div><ol class="tl">${gun.i.map(s => { const [h, m] = saatAyir(s); return h ? `<li><time>${esc(h)}</time><p>${esc(m)}</p></li>` : `<li class="nt"><p>${esc(m)}</p></li>`; }).join('')}</ol><button class="lnk" data-git="2">Tüm program ›</button></section>` : '';
+    const ucusK = `<button class="bp mini" data-git="3"><div class="bp-u"><small>${esc(sonraki.dir)} uçuşu · ${esc(sonraki.date)}</small>${cip(sonraki.status)}</div>
+<div class="bp-l"><div><b>${esc(sonraki.fc)}</b><span>${esc(sonraki.ft)}</span></div><i>${ikon('yol')}</i><div class="r"><b>${esc(sonraki.tc)}</b><span>${esc(sonraki.tt)}</span></div></div>
+<div class="bp-a"><span>${esc(sonraki.no)}</span>${sonraki.pnr ? `<span class="pnr">PNR <b>${esc(sonraki.pnr)}</b></span>` : ''}</div></button>`;
+    const otelK = `<section class="card otk ${otel.city === 'Mekke' ? 'mek' : 'med'}"><div class="pad"><small class="eb">${yolda ? 'Bu gece' : 'İlk otel'} · ${esc(otel.city)}</small><h3>${esc(otel.name)}</h3><p class="mut">${esc(otel.span)}</p>
+<div class="acts"><button class="act birincil" data-act="taksi" data-i="${oi}">${ikon('taksi')}<span>Taksiciye göster</span></button>${otel.tel ? `<a class="act" href="tel:${esc(otel.tel.replace(/\s/g, ''))}">${ikon('tel')}<span>Ara</span></a>` : ''}${otel.map ? `<a class="act" href="${link(otel.map)}" target="_blank" rel="noopener">${ikon('harita')}<span>Harita</span></a>` : ''}</div></div></section>`;
+    return `<section class="pane" id="p-ozet" aria-label="Özet"><div class="in">${cevrim()}
+<div class="hero ${c}${gun ? ' gun' : ''}"><img src="gorseller/${c === 'mek' ? 'kabe' : 'nebevi'}.svg" alt=""><div class="scr"></div>
+<div class="ov"><div class="top"><div><p class="ttl">Umre 1448</p><p class="dt">${esc(I.dates.split(' · ').slice(0, 2).join(' · '))}</p></div><button class="yen" data-act="yenile" aria-label="Yenile">${ikon('yenile')}</button></div>
+<div><p class="big">${esc(buyuk)}</p><p class="sub">${esc(alt)}</p></div></div></div>
+${bugunKart}
+${!yolda && t < ilk ? `<section class="card pad"><div class="row"><h3>Hazırlık</h3><button class="lnk" data-git="1">Belgeler ›</button></div><div class="hzs">${hz}</div></section>` : ''}
+${yolda ? otelK + ucusK : ucusK + otelK}
+${acik.length ? `<section class="card pad"><div class="row"><h3>Eksikler</h3><span class="say">${acik.length}</span></div><ul class="eks">${eks}</ul>${acik.length > 5 ? `<p class="mut sm">+${acik.length - 5} iş daha</p>` : ''}</section>` : ''}
+<section class="card pad"><h3>Duyurular</h3><ul class="notes">${notlar || '<li class="mut">Henüz duyuru yok.</li>'}</ul></section>
+<p class="durum">${canli ? 'Güncel' : 'Çevrimdışı kayıt'} · son güncelleme ${esc(saat(V.up))}</p>
+</div></section>`;
+  }
+
+  /* ---------- Belgeler ---------- */
   function belgeler() {
-    const B = belgeListe(), I = V.info, kisiler = I.people.S.concat(I.people.M);
-    const satir = (x, ik) => `<li><a class="doc" href="${link(x.url)}" target="_blank" rel="noopener"><span class="di ${ik}">${ikon(ik)}</span><span class="dt"><b>${esc(x.bas)}</b>${x.alt ? `<small>${esc(x.alt)}</small>` : ''}</span><span class="ac">Aç</span></a></li>`;
-    const yok = (bas, alt, ik) => `<li><div class="doc yok"><span class="di ${ik}">${ikon(ik)}</span><span class="dt"><b>${esc(bas)}</b><small>${esc(alt)}</small></span><span class="chip todo">Yok</span></div></li>`;
-    const kisiBolum = (liste, ik, eksikMetin) => kisiler.map(k => { const x = liste.find(y => y.bas.toLocaleLowerCase('tr') === k.toLocaleLowerCase('tr')); return x ? satir(x, ik) : yok(k, eksikMetin, ik); }).join('') + liste.filter(y => !kisiler.some(k => k.toLocaleLowerCase('tr') === y.bas.toLocaleLowerCase('tr'))).map(x => satir(x, ik)).join('');
-    const ucakEksik = I.flights.filter(f => f.status !== 'ok').map(f => yok(`${f.dir} · ${f.fc} → ${f.tc}`, `${f.date} · bilet henüz alınmadı`, 'yol')).join('');
-    const otelEks = []; I.hotels.filter(h => h.status !== 'ok').forEach(h => h.rooms.filter(r => !r.rez).forEach(r => otelEks.push(yok(`${h.city} · ${r.who}`, `${h.name} · ${r.dates} · henüz rezerve edilmedi`, 'otel')))); const otelEksik = otelEks.join('');
-    const bolum = (bas, say, top, ic) => `<section class="dsec"><div class="dsh"><h3>${bas}</h3><span>${say}/${top}</span></div><div class="card"><ul class="dlist">${ic}</ul></div></section>`;
-    const n = B.vize.length, np = B.pasaport.length;
-    const govde = `<p class="mut sm dnot">Belgeler Seyfettin'in Google Drive'ında. Açılmazsa Drive'a aynı Google hesabıyla girdiğinden emin ol ya da Seyfettin'den paylaşım iste. Havalimanı ve otel girişinde ekran görüntüsü yerine PDF'i açman daha güvenli.</p>
-${bolum('Vizeler', n, kisiler.length, kisiBolum(B.vize, 'vize', 'Vize henüz çıkmadı'))}
-${bolum('Uçak biletleri', B.ucak.length, B.ucak.length + I.flights.filter(f => f.status !== 'ok').length, B.ucak.map(x => satir(x, 'yol')).join('') + ucakEksik)}
-${bolum('Otel rezervasyonları', B.otel.length, B.otel.length + otelEks.length, B.otel.map(x => satir(x, 'otel')).join('') + otelEksik)}
-${bolum('Pasaportlar', np, kisiler.length, kisiBolum(B.pasaport, 'pasaport', 'Görsel henüz eklenmedi'))}
-${B.diger.length ? bolum('Diğer', B.diger.length, B.diger.length, B.diger.map(x => satir(x, 'belge')).join('')) : ''}`;
+    const B = belgeListe(), I = V.info, K = kisiler(), sec = K.includes(kisiSec) ? kisiSec : '';
+    const RENK = { vize: 'vz', pasaport: 'ps', ucak: 'uc', otel: 'ot', diger: 'dg' }, IKON = { vize: 'vize', pasaport: 'pasaport', ucak: 'yol', otel: 'otel', diger: 'belge' };
+    const satir = x => { const k = did(x.url), v = yerel.has(k); return `<li><div class="doc ${RENK[x.tur]}">${v ? `<button class="da" data-act="ac" data-k="${esc(k)}" data-ad="${esc(x.bas)}">` : `<a class="da" href="${link(x.url)}" target="_blank" rel="noopener">`}<span class="di">${ikon(IKON[x.tur])}</span><span class="dt"><b>${esc(x.bas)}</b><small>${x.alt ? esc(x.alt) + ' · ' : ''}${v ? '<em class="tel">Telefonda</em>' : 'Drive'}</small></span>${v ? '</button>' : '</a>'}${v ? `<span class="dok" aria-hidden="true">${ikon('tik')}</span>` : `<button class="kay" data-act="kaydet" data-k="${esc(k)}" aria-label="${esc(x.bas)} belgesini telefona kaydet">${ikon('indir')}<span>Kaydet</span></button>`}</div>${x.kod ? `<div class="dkod"><small>${x.tur === 'ucak' ? 'PNR' : 'Rez. no'}</small>${kopya(x.kod, x.tur === 'ucak' ? 'PNR' : 'Rezervasyon numarası')}</div>` : ''}</li>`; };
+    const yok = (bas, alt, tur) => `<li><div class="doc yok"><span class="di">${ikon(IKON[tur])}</span><span class="dt"><b>${esc(bas)}</b><small>${esc(alt)}</small></span><span class="chip todo">Henüz yok</span></div></li>`;
+    const kisiBol = (liste, tur, eks, kim) => (kim || K).map(k => { const x = liste.find(y => trk(y.bas) === trk(k)); return x ? satir(kim ? Object.assign({}, x, { alt: tur === 'vize' ? 'Vize' : 'Pasaport' }) : x) : yok(k, eks, tur); }).join('') + (kim ? '' : liste.filter(y => !K.some(k => trk(k) === trk(y.bas))).map(satir).join(''));
+    const otelEks = []; I.hotels.filter(h => h.status !== 'ok').forEach(h => h.rooms.filter(r => !r.rez).forEach(r => otelEks.push([r.who, `${h.name} · ${r.dates}`])));
+    const bolum = (bas, say, top, ic) => `<section class="dsec"><div class="dsh"><h3>${bas}</h3><span class="${say >= top ? 'tam' : ''}">${say}/${top}</span></div><ul class="dlist card">${ic}</ul></section>`;
+    const cipler = `<div class="kcip" role="group" aria-label="Kimin belgeleri">${['', ...K].map(k => `<button data-act="kisi" data-k="${esc(k)}"${k === sec ? ' aria-pressed="true"' : ''}>${k ? esc(k.split(' ')[0]) : 'Herkes'}</button>`).join('')}</div>`;
+    const tum = Object.values(B).flat(), say = tum.filter(x => yerel.has(did(x.url))).length;
+    const indir = `<section class="card pad indir"><div class="row"><h3>İnternetsiz kullanım</h3><span class="say${say >= tum.length && tum.length ? ' tam' : ''}">${say}/${tum.length}</span></div>
+<p class="sm">Belgeyi önce Drive'dan telefonuna indir, sonra yanındaki <b>Kaydet</b>'e basıp o dosyayı seç. Bundan sonra internetsiz açılır.</p>
+<p class="kilit">${ikon('kilit')}<span>Belge yalnız bu telefonda durur, hiçbir yere gönderilmez. Her telefon kendi belgelerini ayrı kaydeder.</span></p>${say ? '<button class="lnk" data-act="temizle">Bu telefondaki kayıtları sil</button>' : ''}</section>`;
+    let govde;
+    if (sec) {
+      const a = ailesi(sec), fil = l => l.filter(x => x.aile === 'H' || x.aile === a);
+      const ot = fil(B.otel), ue = I.flights.filter(f => f.status !== 'ok');
+      govde = `${cipler}<p class="kbas">${esc(sec)} için gereken her şey</p>
+<ul class="dlist card">${kisiBol(B.vize, 'vize', 'Vize henüz çıkmadı', [sec])}${kisiBol(B.pasaport, 'pasaport', 'Pasaport görseli henüz eklenmedi', [sec])}${B.ucak.map(satir).join('')}${ue.map(f => yok(`${f.dir} uçuşu`, `${f.date} · bilet henüz alınmadı`, 'ucak')).join('')}${ot.map(satir).join('')}${otelEks.filter(o => (a === 'S' ? /seyfettin/i : /mehmet/i).test(o[0])).map(o => yok(o[0], o[1], 'otel')).join('')}</ul>${indir}`;
+    } else {
+      govde = `${cipler}${indir}
+${bolum('Vizeler', B.vize.length, K.length, kisiBol(B.vize, 'vize', 'Vize henüz çıkmadı'))}
+${bolum('Uçak biletleri', B.ucak.length, B.ucak.length + I.flights.filter(f => f.status !== 'ok').length, B.ucak.map(satir).join('') + I.flights.filter(f => f.status !== 'ok').map(f => yok(`${f.dir} · ${f.fc} → ${f.tc}`, `${f.date} · bilet henüz alınmadı`, 'ucak')).join(''))}
+${bolum('Otel rezervasyonları', B.otel.length, B.otel.length + otelEks.length, B.otel.map(satir).join('') + otelEks.map(o => yok(o[0], o[1], 'otel')).join(''))}
+${bolum('Pasaportlar', B.pasaport.length, K.length, kisiBol(B.pasaport, 'pasaport', 'Görsel henüz eklenmedi'))}
+${B.diger.length ? bolum('Diğer', B.diger.length, B.diger.length, B.diger.map(satir).join('')) : ''}`;
+    }
     return sayfa('belge', 'Belgeler', govde, `${belgeSay()} belge`);
   }
 
+  /* ---------- Program (günler + ziyaret yerleri) ---------- */
   function program() {
-    const t = bugun();
-    return sayfa('plan', 'Program', `<ol class="days">${V.info.days.map(x => {
-      const p = x.d.split('-').map(Number), b = x.d === t;
-      return `<li class="day ${esc(x.c)}${b ? ' now' : ''}"${b ? ' id="bugun"' : ''}><div class="dd"><b>${p[2]}</b><span>${AY[p[1] - 1].slice(0, 3)}</span><small>${esc(GUN[x.n] || x.n)}</small></div><div><p class="city"><i></i>${esc(SEHIR[x.c] || '')}${b ? ' · BUGÜN' : ''}</p><h3>${esc(x.t)}</h3><ul>${lis(x.i)}</ul></div></li>`;
-    }).join('')}</ol>`, V.info.dates.split(' · ')[0]);
+    const t = bugun(), z = Array.isArray(V.info.ziyaret) ? V.info.ziyaret : [];
+    const seg = `<div class="seg" role="tablist"><button data-act="psek" data-s="gun" role="tab" aria-selected="${progSek === 'gun'}">Günler</button><button data-act="psek" data-s="yer" role="tab" aria-selected="${progSek === 'yer'}">Ziyaret yerleri</button></div>`;
+    const gunler = V.info.days.map(x => {
+      const p = x.d.split('-').map(Number), b = x.d === t, gecti = x.d < t;
+      const yer = z.filter(y => y.gun === `${p[2]} Ocak`);
+      return `<li class="day ${esc(x.c)}${b ? ' now' : ''}${gecti ? ' gec' : ''}"${b ? ' id="bugun"' : ''}><div class="dh"><div class="dd"><b>${p[2]}</b><span>${AY[p[1] - 1].slice(0, 3)}</span></div><div><p class="city"><i></i>${esc(GUN[x.n] ? x.n : x.n)} · ${esc(SEHIR[x.c] || '')}${b ? ' <em>BUGÜN</em>' : ''}</p><h3>${esc(x.t)}</h3></div></div>
+<ol class="tl">${(x.i || []).map(s => { const [h, m] = saatAyir(s); return h ? `<li><time>${esc(h)}</time><p>${esc(m)}</p></li>` : `<li class="nt"><p>${esc(m)}</p></li>`; }).join('')}</ol>${yer.length ? `<div class="yerc">${yer.map(y => `<button data-act="yer" data-ad="${esc(y.ad)}">${esc(y.ad)}</button>`).join('')}</div>` : ''}</li>`;
+    }).join('');
+    let onceki = '', yerler = '';
+    z.forEach((y, i) => {
+      if (y.sehir !== onceki) { yerler += `${onceki ? '</ul>' : ''}<p class="sec-t">${esc(y.sehir)}</p><ul class="yl card">`; onceki = y.sehir; }
+      yerler += `<li id="yer-${i}"><details${i < 1 ? '' : ''}><summary><span class="th ${y.sehir === 'Mekke' ? 'mek' : 'med'}">${y.img && /^[a-z-]+$/.test(y.img) ? `<img src="gorseller/${y.img}.svg" alt="" loading="lazy">` : ikon('ziyaret')}</span><span class="yt"><b>${esc(y.ad)}</b><small>${esc(y.gun)}${y.mesafe ? ' · ' + esc(y.mesafe) : ''}</small></span></summary><p>${esc(y.not)}</p></details></li>`;
+    });
+    if (onceki) yerler += '</ul>';
+    return sayfa('plan', 'Program', `${seg}<div class="psek ${progSek}"><ol class="days">${gunler}</ol><div class="yerler">${yerler || '<p class="mut">Henüz eklenmedi.</p>'}</div></div>`, V.info.dates.split(' · ')[0]);
   }
 
+  /* ---------- Yolculuk (uçuşlar + oteller) ---------- */
   function yolculuk() {
     const I = V.info;
-    const ucus = I.flights.map(f => `<article class="card pad"><div class="row"><h3>${esc(f.dir)} · ${esc(f.date)}</h3>${cip(f.status)}</div>
-<div class="leg"><div><b>${esc(f.ft)}</b><span>${esc(f.fc)} · ${esc(f.from)}</span></div><div class="ln"><small>${esc(f.dur)}</small></div><div class="r"><b>${esc(f.tt)}</b><span>${esc(f.tc)} · ${esc(f.to)}</span></div></div>
-${f.plus ? `<p class="mut sm">${esc(f.plus)}</p>` : ''}<dl><dt>Uçuş</dt><dd>${esc(f.no)}</dd>${f.pnr ? `<dt>PNR</dt><dd>${kopya(f.pnr, 'PNR')}</dd>` : ''}${f.cls ? `<dt>Sınıf</dt><dd>${esc(f.cls)}</dd>` : ''}</dl><ul class="bul sm">${lis(f.notes)}</ul></article>`).join('');
-    const otel = I.hotels.map(h => `<article class="card ${h.city === 'Mekke' ? 'mek' : 'med'}">${resim(h.img)}<div class="pad"><div class="row"><div><h3>${esc(h.name)}</h3><p class="mut sm">${esc(h.city)} · ${esc(h.span)}</p></div>${cip(h.status)}</div>
-<div class="rooms">${h.rooms.map(r => `<div class="room"><p class="who">${esc(r.who)}</p><p><b>${esc(r.dates)}</b></p><p class="sm">${esc(r.room)}</p><p class="mut sm">${esc(r.bf)}${r.cancel ? ' · ' + esc(r.cancel) : ''}</p>${r.rez ? `<p class="sm">Rez. no ${kopya(r.rez, 'Rezervasyon numarası')}</p>` : ''}<p class="pr">${tl(r.price)}${h.status === 'ok' || r.rez ? ' · ödendi' : ' · plan'}</p></div>`).join('')}</div>
-<ul class="bul sm">${lis(h.facts)}</ul><p class="links sm">${h.map ? `<a href="${link(h.map)}" target="_blank" rel="noopener">Haritada aç</a>` : ''}${h.tel ? `<a href="tel:${esc(h.tel.replace(/\s/g, ''))}">${esc(h.tel)}</a>` : ''}</p></div></article>`).join('');
+    const ucus = I.flights.map(f => `<article class="bp ${f.status === 'ok' ? '' : 'plan'}"><div class="bp-u"><small>${esc(f.dir)} · ${esc(f.date)}</small>${cip(f.status)}</div>
+<div class="bp-l"><div><b>${esc(f.fc)}</b><span>${esc(f.from)}</span><em>${esc(f.ft)}</em></div><i>${ikon('yol')}<small>${esc(f.dur)}</small></i><div class="r"><b>${esc(f.tc)}</b><span>${esc(f.to)}</span><em>${esc(f.tt)}</em></div></div>
+${f.plus ? `<p class="bp-n">${esc(f.plus)}</p>` : ''}<div class="bp-p"></div>
+<div class="bp-a"><div><small>Uçuş</small><b>${esc(f.no)}</b></div>${f.cls ? `<div><small>Sınıf</small><b>${esc(f.cls)}</b></div>` : ''}${f.pnr ? `<div class="pk"><small>PNR</small>${kopya(f.pnr, 'PNR')}</div>` : ''}</div>
+${(f.notes || []).length ? `<details class="dt2"><summary>Bagaj ve notlar</summary><ul class="bul">${lis(f.notes)}</ul></details>` : ''}</article>`).join('');
+    const otel = I.hotels.map((h, i) => `<article class="card otel ${h.city === 'Mekke' ? 'mek' : 'med'}">${/^[a-z-]+$/.test(h.img || '') ? `<img class="ban" src="gorseller/${h.img}.svg" alt="" loading="lazy">` : ''}<div class="pad"><div class="row"><div><small class="eb">${esc(h.city)}</small><h3>${esc(h.name)}</h3><p class="mut">${esc(h.span)}</p></div>${cip(h.status)}</div>
+<div class="acts"><button class="act birincil" data-act="taksi" data-i="${i}">${ikon('taksi')}<span>Taksiciye göster</span></button>${h.tel ? `<a class="act" href="tel:${esc(h.tel.replace(/\s/g, ''))}">${ikon('tel')}<span>Ara</span></a>` : ''}${h.map ? `<a class="act" href="${link(h.map)}" target="_blank" rel="noopener">${ikon('harita')}<span>Harita</span></a>` : ''}</div>
+<div class="rooms">${h.rooms.map(r => `<details class="room"><summary><span><b>${esc(r.who)}</b><small>${esc(r.dates)}</small></span>${r.rez || h.status === 'ok' ? '<span class="chip ok">Ödendi</span>' : '<span class="chip todo">Plan</span>'}</summary>
+<p>${esc(r.room)}</p><p class="mut">${esc(r.bf)}${r.cancel ? ' · ' + esc(r.cancel) : ''}</p>${r.rez ? `<div class="dkod"><small>Rez. no</small>${kopya(r.rez, 'Rezervasyon numarası')}</div>` : ''}<p class="pr">${tl(r.price)}</p></details>`).join('')}</div>
+<ul class="bul">${lis(h.facts)}</ul></div></article>`).join('');
     return sayfa('yol', 'Yolculuk', `<p class="sec-t">Uçuşlar</p>${ucus}<p class="sec-t">Oteller</p>${otel}`);
   }
 
-  function ziyaret() {
-    const z = Array.isArray(V.info.ziyaret) ? V.info.ziyaret : [];
-    let onceki = '', html = '';
-    z.forEach(y => {
-      if (y.sehir !== onceki) { html += `<p class="sec-t">${esc(y.sehir)}</p>`; onceki = y.sehir; }
-      html += `<article class="card zy ${y.sehir === 'Mekke' ? 'mek' : 'med'}">${resim(y.img)}<div class="pad"><h3>${esc(y.ad)}</h3><p class="meta">${esc(y.gun)}${y.mesafe ? ' · ' + esc(y.mesafe) : ''}</p><p class="sm">${esc(y.not)}</p></div></article>`;
-    });
-    return sayfa('ziyaret', 'Ziyaret yerleri', html || '<p class="mut">Henüz eklenmedi.</p>');
-  }
-
-  function isler() {
-    const l = V.todos.slice().sort((a, b) => a.done - b.done).map(t => `<li class="${t.done ? 'done' : ''}"><span class="ck" aria-hidden="true"></span><div><p class="tx">${esc(t.t)}</p><p class="who">${esc(WHO[t.w] || '')}${t.due ? ' · son gün ' + esc(fd(t.due)) : ''}${t.done ? ' · tamam' : ''}</p></div></li>`).join('');
-    const acik = V.todos.filter(t => !t.done).length;
-    return sayfa('is', 'Yapılacaklar', `<div class="card pad"><ul class="todo">${l || '<li class="mut">Liste boş.</li>'}</ul></div>`, `${acik} açık · ${V.todos.length - acik} bitti`);
-  }
-
+  /* ---------- Hesap ---------- */
   const KAT = { ucak: 'Uçak', otel: 'Otel', vize: 'Vize', ulasim: 'Ulaşım', yemek: 'Yemek', diger: 'Diğer' };
   const katBul = e => e.k && KAT[e.k] ? e.k : (/vize|sigorta/i.test(e.t) ? 'vize' : /bilet|uçu[sş]|ajet|thy|pegasus/i.test(e.t) ? 'ucak' : /oda|otel|gece/i.test(e.t) ? 'otel' : /taksi|tren|otobüs|transfer|araç/i.test(e.t) ? 'ulasim' : /yemek|kahvaltı|market|restoran/i.test(e.t) ? 'yemek' : 'diger');
 
   function butce() {
-    const P = Array.isArray(V.plan) ? V.plan : [], ger = {}, kat = {};
+    const P = Array.isArray(V.plan) ? V.plan : [], ger = {}, kat = {}, serbest = [];
     let gerTop = 0, tahTop = 0;
     const ek = (k, g, t) => { kat[k] = kat[k] || { g: 0, t: 0 }; kat[k].g += g; kat[k].t += t; gerTop += g; tahTop += t; };
-    V.exp.forEach(e => { if (e.p && P.some(x => x.id === e.p)) ger[e.p] = (ger[e.p] || 0) + e.a; else ek(katBul(e), e.a, e.a); });
+    V.exp.forEach(e => { if (e.p && P.some(x => x.id === e.p)) ger[e.p] = (ger[e.p] || 0) + e.a; else { ek(katBul(e), e.a, e.a); serbest.push({ t: e.t, k: katBul(e), a: e.a, g: e.a, tah: e.a, sp: e.sp, dr: 'ok' }); } });
     const kal = P.map(x => { const g = ger[x.id] || 0, t = x.bitti ? g : Math.max(x.a, g); ek(x.k && KAT[x.k] ? x.k : 'diger', g, t); return Object.assign({}, x, { g, tah: t, dr: x.bitti || (g && g >= x.a) ? 'ok' : g ? 'kis' : 'plan' }); });
-    return { kal, kat, gerTop, tahTop };
+    return { kal: kal.concat(serbest), kat, gerTop, tahTop };
   }
 
   function hesap() {
     const h = hesapla(), B = butce(), denk = Math.abs(h.f) < 1, I = V.info;
-    const kisi = I.people.S.length + I.people.M.length, oran = B.tahTop ? Math.min(100, B.gerTop / B.tahTop * 100) : 0;
-    const gece = I.hotels.reduce((a, x) => a + (parseInt((x.span.match(/(\d+)\s*gece/) || [])[1], 10) || 0), 0);
+    const kisi = kisiler().length, oran = B.tahTop ? Math.min(100, B.gerTop / B.tahTop * 100) : 0;
     const sira = Object.keys(B.kat).sort((a, b) => B.kat[b].t - B.kat[a].t);
-    const katL = sira.map(k => { const c = B.kat[k]; return `<li><div class="kr"><span class="dot k-${k}"></span><b>${KAT[k]}</b><span class="n">${tl(c.g)} <small>/ ${tl(c.t)}</small></span></div><div class="pb"><i class="k-${k}" data-w="${c.t ? Math.min(100, c.g / c.t * 100).toFixed(1) : 0}"></i></div></li>`; }).join('');
+    const seg = sira.map(k => `<i class="k-${k}" data-w="${B.tahTop ? (B.kat[k].t / B.tahTop * 100).toFixed(1) : 0}"></i>`).join('');
     const DR = { ok: ['ok', 'Ödendi'], kis: ['kis', 'Kısmen'], plan: ['todo', 'Plan'] };
-    const kalL = B.kal.slice().sort((a, b) => ({ kis: 0, plan: 1, ok: 2 })[a.dr] - ({ kis: 0, plan: 1, ok: 2 })[b.dr] || b.tah - a.tah).map(x => `<li><span>${esc(x.t)}</span><span class="n">${tl(x.dr === 'ok' ? x.g : x.a)}</span><span class="m"><span class="chip ${DR[x.dr][0]}">${DR[x.dr][1]}</span> ${esc(KAT[x.k] || 'Diğer')} · ${esc(SPL[x.sp] || '')}${x.dr === 'kis' ? ` · ödenen ${tl(x.g)}, kalan ${tl(x.a - x.g)}` : ''}${x.dr === 'ok' && Math.abs(x.g - x.a) >= 1 ? ` · plan ${tl(x.a)}` : ''}</span></li>`).join('');
-    const kim = denk ? 'Hesap denk' : (h.f > 0 ? 'Mehmet abi ailesi → Seyfettin ailesi' : 'Seyfettin ailesi → Mehmet abi ailesi');
-    const aile = k => `<div class="card pad"><p class="who">${FAM[k]} · ${I.people[k].length} kişi</p><p class="sm">Ödediği <b>${tl(h.od[k])}</b></p><p class="sm">Payı <b>${tl(h.pay[k])}</b></p><div class="bar"><i data-w="${h.top ? Math.round(h.pay[k] / h.top * 100) : 0}"></i></div></div>`;
-    const l = V.exp.map(e => `<li><span>${esc(e.t)}</span><span class="n">${tl(e.a)}</span><span class="m">${esc(fd(e.d))} · ${esc(KAT[katBul(e)])} · ${esc(FAM[e.by] || '')} ödedi · ${esc(SPL[e.sp] || '')}</span></li>`).join('');
-    return sayfa('hesap', 'Hesap', `<div class="bal"><p>Tahmini seyahat bütçesi</p><b>${tl(B.tahTop)}</b>
-<div class="gb"><i data-w="${oran.toFixed(1)}"></i></div><p class="sm">Gerçekleşen <strong>${tl(B.gerTop)}</strong> · %${Math.round(oran)}</p>
-<div class="st"><div><small>Kişi başı tahmini</small><b>${tl(B.tahTop / kisi)}</b><span>${kisi} kişi</span></div><div><small>Kişi başı ödenen</small><b>${tl(B.gerTop / kisi)}</b><span>şu ana kadar</span></div><div><small>Kalan ödeme</small><b>${tl(B.tahTop - B.gerTop)}</b><span>tahmini</span></div><div><small>Konaklama</small><b>${gece} gece</b><span>Medine + Mekke</span></div></div></div>
-<div class="card pad"><h3>Kategoriler</h3><p class="mut sm">Gerçekleşen / tahmini</p><ul class="kat">${katL || '<li class="mut">Henüz plan yok.</li>'}</ul></div>
-${B.kal.length ? `<div class="card pad"><h3>Bütçe kalemleri</h3><ul class="exps">${kalL}</ul>${V.planNot ? `<p class="mut sm" style="margin-top:8px">${esc(V.planNot)}</p>` : ''}</div>` : ''}
-<p class="sec-t">Aileler arası hesap</p><div class="card pad"><p class="sm mut">${esc(kim)}</p><p class="due">${denk ? '0 TL' : tl(Math.abs(h.f))}</p><p class="mut sm">Ödenen harcamalara göre. Uçak ve ortak giderler kişi başına (4 kişi / 2 kişi) bölünür, her aile kendi odasını öder.</p></div>
-<div class="fams">${aile('S')}${aile('M')}</div><div class="card pad"><h3>Gerçekleşen harcamalar</h3><ul class="exps">${l || '<li class="mut">Henüz harcama yok.</li>'}</ul></div>`);
+    const grup = sira.map(k => { const c = B.kat[k], l = B.kal.filter(x => (x.k && KAT[x.k] ? x.k : 'diger') === k);
+      return `<details class="kg"><summary><span class="dot k-${k}"></span><span class="kn"><b>${KAT[k]}</b><small>${tl(c.g)} ödendi</small></span><span class="n">${tl(c.t)}</span></summary><div class="pb"><i class="k-${k}" data-w="${c.t ? Math.min(100, c.g / c.t * 100).toFixed(1) : 0}"></i></div>
+<ul class="kl">${l.map(x => `<li><span>${esc(x.t)}</span><span class="n">${tl(x.dr === 'ok' ? x.g : x.a)}</span><span class="m"><span class="chip ${DR[x.dr][0]}">${DR[x.dr][1]}</span>${esc(SPL[x.sp] || '')}${x.dr === 'kis' ? ` · kalan ${tl(x.a - x.g)}` : ''}</span></li>`).join('')}</ul></details>`; }).join('');
+    const kim = denk ? 'Hesap denk' : (h.f > 0 ? 'Mehmet abi ailesi, Seyfettin ailesine' : 'Seyfettin ailesi, Mehmet abi ailesine');
+    return sayfa('hesap', 'Hesap', `<section class="bal"><p>Tahmini seyahat bütçesi</p><b>${tl(B.tahTop)}</b>
+<div class="gb"><i data-w="${oran.toFixed(1)}"></i></div><p class="gbn"><span>Ödenen <strong>${tl(B.gerTop)}</strong></span><span>%${Math.round(oran)}</span></p>
+<div class="st"><div><small>Kişi başı</small><b>${tl(B.tahTop / kisi)}</b></div><div><small>Kalan ödeme</small><b>${tl(B.tahTop - B.gerTop)}</b></div></div></section>
+<section class="card pad"><h3>Kategoriler</h3><div class="stk">${seg}</div><div class="kgs">${grup}</div>${V.planNot ? `<p class="mut sm">${esc(V.planNot)}</p>` : ''}</section>
+<details class="card aile"><summary><span><b>Aileler arası hesap</b><small>Ödenen harcamalara göre</small></span>${ikon('ok')}</summary><div class="pad">
+<table class="at"><thead><tr><th></th><th>Ödediği</th><th>Payı</th></tr></thead><tbody>${['S', 'M'].map(k => `<tr><th>${FAM[k]}<small>${I.people[k].length} kişi</small></th><td>${tl(h.od[k])}</td><td>${tl(h.pay[k])}</td></tr>`).join('')}</tbody></table>
+<p class="sonuc">${denk ? 'Hesap denk' : `${esc(kim)} <b>${tl(Math.abs(h.f))}</b>`}</p><p class="mut sm">Uçak ve ortak giderler kişi başına bölünür, her aile kendi odasını öder.</p></div></details>`);
+  }
+
+  /* ---------- taksi kartı ---------- */
+  function taksi(i) {
+    const h = V.info.hotels[i]; if (!h) return;
+    const d = document.createElement('div'); d.className = 'tk'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Taksiciye göster');
+    d.innerHTML = `<div class="tk-in"><p class="tk-ar" lang="ar" dir="rtl">${esc(h.ar || h.name)}</p>${h.arAdres ? `<p class="tk-ad" lang="ar" dir="rtl">${esc(h.arAdres)}</p>` : ''}<p class="tk-la">${esc(h.name)}</p><p class="tk-c">${esc(h.city)}</p>${h.tel ? `<p class="tk-t">${esc(h.tel)}</p>` : ''}<button class="btn" data-act="kapat">Kapat</button></div>`;
+    document.body.appendChild(d);
   }
 
   function ciz() {
-    app.innerHTML = `<main class="pager" id="pager">${ozet()}${belgeler()}${program()}${yolculuk()}${ziyaret()}${isler()}${hesap()}</main>
-<nav class="tabbar" aria-label="Sayfalar">${SEKME.map((s, i) => `<button data-git="${i}"${i === aktif ? ' aria-current="page"' : ''}>${ikon(s[0])}<span>${s[1]}</span></button>`).join('')}</nav>`;
+    app.innerHTML = `<main class="pager" id="pager">${ozet()}${belgeler()}${program()}${yolculuk()}${hesap()}</main>
+<nav class="tabbar" aria-label="Sayfalar"><div>${SEKME.map((s, i) => `<button data-git="${i}"${i === aktif ? ' aria-current="page"' : ''}>${ikon(s[0])}<span>${s[1]}</span></button>`).join('')}</div></nav>`;
     app.querySelectorAll('[data-w]').forEach(el => { el.style.width = el.dataset.w + '%'; });
     const pg = $('pager');
     pg.scrollLeft = aktif * pg.clientWidth;
-    const b = $('bugun'); if (b) b.scrollIntoView({ block: 'start' });
+    const b = $('bugun'); if (b) { const pn = b.closest('.pane'); pn.scrollTop = b.getBoundingClientRect().top - pn.getBoundingClientRect().top + pn.scrollTop - 90; }
     pg.addEventListener('scroll', () => {
       const i = Math.round(pg.scrollLeft / Math.max(1, pg.clientWidth));
       if (i !== aktif) { aktif = i; app.querySelectorAll('.tabbar button').forEach((x, j) => { if (j === i) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); }); }
@@ -254,8 +334,38 @@ ${B.kal.length ? `<div class="card pad"><h3>Bütçe kalemleri</h3><ul class="exp
     if (g) { git(Number(g.dataset.git)); return; }
     const a = e.target.closest('[data-act]');
     if (a && a.dataset.act === 'yenile') yukle(true);
+    if (a && a.dataset.act === 'kisi') { kisiSec = a.dataset.k || ''; try { localStorage.setItem('umre1448.kisi', kisiSec); } catch (x) { /* yok */ } yeniden(1); }
+    if (a && a.dataset.act === 'psek') { progSek = a.dataset.s; yeniden(2); }
+    if (a && a.dataset.act === 'yer') { progSek = 'yer'; yeniden(2); const z = V.info.ziyaret.findIndex(y => y.ad === a.dataset.ad), el = $('yer-' + z); if (el) { el.querySelector('details').open = true; el.scrollIntoView({ block: 'center' }); } }
+    if (a && a.dataset.act === 'taksi') taksi(Number(a.dataset.i));
+    if (a && a.dataset.act === 'kaydet') { secilecek = a.dataset.k; const f = $('dosya'); f.value = ''; f.click(); }
+    if (a && a.dataset.act === 'ac') belgeAc(a.dataset.k, a.dataset.ad);
+    if (a && a.dataset.act === 'temizle') { if (confirm('Bu telefona kaydedilen tüm belgeler silinsin mi? Drive\'daki asılları etkilenmez.')) bTemizle().then(yerelOku).then(() => { yeniden(1); flash('Telefondaki kayıtlar silindi'); }); }
     if (a && a.dataset.act === 'pano') Promise.resolve().then(() => navigator.clipboard.readText()).then(t => kodKur(t), () => flash('Pano okunamadı; linki kutuya yapıştır.'));
   });
+  document.addEventListener('click', e => { const k = e.target.closest('.tk [data-act="kapat"]') || (e.target.classList && e.target.classList.contains('tk') ? e.target : null); if (k) document.querySelector('.tk').remove(); });
+  function yeniden(i) { const pg = $('pager'), y = pg ? pg.children[i].scrollTop : 0; ciz(); const p2 = $('pager'); if (p2) p2.children[i].scrollTop = y; }
+  document.addEventListener('change', e => {
+    if (e.target.id !== 'dosya' || !secilecek) return;
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    if (f.size > 40 * 1024 * 1024) { flash('Dosya çok büyük (40 MB üstü).'); return; }
+    if (!/^(application\/pdf|image\/)/.test(f.type || '') && !/\.(pdf|jpe?g|png|heic|webp)$/i.test(f.name)) { flash('PDF ya da fotoğraf seç.'); return; }
+    const k = secilecek; secilecek = '';
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { /* yok */ });
+    bKoy(k, { blob: f, ad: f.name, tip: f.type || (/\.pdf$/i.test(f.name) ? 'application/pdf' : 'image/jpeg'), t: Date.now() }).then(yerelOku).then(() => { yeniden(1); flash('Telefona kaydedildi; artık internetsiz açılır.'); }, () => flash('Kaydedilemedi; telefonda yer olmayabilir.'));
+  });
+  let acikUrl = '';
+  function belgeAc(k, ad) {
+    bAl(k).then(v => {
+      if (!v) { flash('Bu telefonda kayıt yok.'); return; }
+      if (acikUrl) URL.revokeObjectURL(acikUrl);
+      const blob = v.blob.type ? v.blob : new Blob([v.blob], { type: v.tip }); acikUrl = URL.createObjectURL(blob);
+      const d = document.createElement('div'); d.className = 'tk bg'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', ad || 'Belge');
+      d.innerHTML = `<div class="bg-in"><div class="row"><h3>${esc(ad || '')}</h3><button class="yen koyu" data-act="kapat" aria-label="Kapat">✕</button></div>${/^image\//.test(v.tip) ? `<img src="${acikUrl}" alt="${esc(ad || '')}">` : `<p class="mut">PDF · ${esc(v.ad || '')}</p>`}<a class="btn genis" href="${acikUrl}" target="_blank" rel="noopener">Tam ekran aç</a>${navigator.canShare && navigator.canShare({ files: [new File([blob], v.ad || 'belge', { type: v.tip })] }) ? '<button class="btn genis ikinci" data-act="paylas">Paylaş / Dosyalar\'a kaydet</button>' : ''}</div>`;
+      d.querySelector('[data-act="paylas"]') && d.querySelector('[data-act="paylas"]').addEventListener('click', () => navigator.share({ files: [new File([blob], v.ad || 'belge', { type: v.tip })] }).catch(() => { /* vazgeçildi */ }));
+      document.body.appendChild(d);
+    }, () => flash('Belge açılamadı.'));
+  }
   app.addEventListener('submit', e => { e.preventDefault(); kodKur(e.target.elements.l ? e.target.elements.l.value.trim() : ''); });
   function kodKur(metin) {
     const k = linktenKod(metin);
