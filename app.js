@@ -88,7 +88,7 @@
 
   /* ---------- parçalar ---------- */
   const sayfa = (id, baslik, govde, ek) => `<section class="pane" id="p-${id}" aria-label="${baslik}"><div class="in"><div class="ph"><h2>${baslik}</h2>${ek ? `<span>${ek}</span>` : ''}</div>${govde}</div></section>`;
-  const cip = st => st === 'ok' ? '<span class="chip ok">Alındı</span>' : '<span class="chip todo">Alınmadı</span>';
+  const cip = st => st === 'ok' ? '<span class="chip ok">Alındı</span>' : st === 'kismen' ? '<span class="chip kis">Kısmen</span>' : '<span class="chip todo">Alınmadı</span>';
   const kopya = (v, l) => `<button class="code" data-copy="${esc(v)}" aria-label="${esc(l)} ${esc(v)}, kopyala">${esc(v)}</button>`;
   const lis = a => (a || []).map(x => `<li>${esc(x)}</li>`).join('');
   const sehirBugun = () => { const g = V.info.days.find(x => x.d === bugun()); return g ? g.c : (bugun() > V.info.days[V.info.days.length - 1].d ? 'mek' : 'med'); };
@@ -145,13 +145,13 @@
     const yok = (bas, alt, ik) => `<li><div class="doc yok"><span class="di ${ik}">${ikon(ik)}</span><span class="dt"><b>${esc(bas)}</b><small>${esc(alt)}</small></span><span class="chip todo">Yok</span></div></li>`;
     const kisiBolum = (liste, ik, eksikMetin) => kisiler.map(k => { const x = liste.find(y => y.bas.toLocaleLowerCase('tr') === k.toLocaleLowerCase('tr')); return x ? satir(x, ik) : yok(k, eksikMetin, ik); }).join('') + liste.filter(y => !kisiler.some(k => k.toLocaleLowerCase('tr') === y.bas.toLocaleLowerCase('tr'))).map(x => satir(x, ik)).join('');
     const ucakEksik = I.flights.filter(f => f.status !== 'ok').map(f => yok(`${f.dir} · ${f.fc} → ${f.tc}`, `${f.date} · bilet henüz alınmadı`, 'yol')).join('');
-    const otelEksik = I.hotels.filter(h => h.status !== 'ok').map(h => yok(h.name, `${h.city} · ${h.span} · henüz rezerve edilmedi`, 'otel')).join('');
+    const otelEks = []; I.hotels.filter(h => h.status !== 'ok').forEach(h => h.rooms.filter(r => !r.rez).forEach(r => otelEks.push(yok(`${h.city} · ${r.who}`, `${h.name} · ${r.dates} · henüz rezerve edilmedi`, 'otel')))); const otelEksik = otelEks.join('');
     const bolum = (bas, say, top, ic) => `<section class="dsec"><div class="dsh"><h3>${bas}</h3><span>${say}/${top}</span></div><div class="card"><ul class="dlist">${ic}</ul></div></section>`;
     const n = B.vize.length, np = B.pasaport.length;
     const govde = `<p class="mut sm dnot">Belgeler Seyfettin'in Google Drive'ında. Açılmazsa Drive'a aynı Google hesabıyla girdiğinden emin ol ya da Seyfettin'den paylaşım iste. Havalimanı ve otel girişinde ekran görüntüsü yerine PDF'i açman daha güvenli.</p>
 ${bolum('Vizeler', n, kisiler.length, kisiBolum(B.vize, 'vize', 'Vize henüz çıkmadı'))}
 ${bolum('Uçak biletleri', B.ucak.length, B.ucak.length + I.flights.filter(f => f.status !== 'ok').length, B.ucak.map(x => satir(x, 'yol')).join('') + ucakEksik)}
-${bolum('Otel rezervasyonları', B.otel.length, B.otel.length + I.hotels.filter(h => h.status !== 'ok').length, B.otel.map(x => satir(x, 'otel')).join('') + otelEksik)}
+${bolum('Otel rezervasyonları', B.otel.length, B.otel.length + otelEks.length, B.otel.map(x => satir(x, 'otel')).join('') + otelEksik)}
 ${bolum('Pasaportlar', np, kisiler.length, kisiBolum(B.pasaport, 'pasaport', 'Görsel henüz eklenmedi'))}
 ${B.diger.length ? bolum('Diğer', B.diger.length, B.diger.length, B.diger.map(x => satir(x, 'belge')).join('')) : ''}`;
     return sayfa('belge', 'Belgeler', govde, `${belgeSay()} belge`);
@@ -171,7 +171,7 @@ ${B.diger.length ? bolum('Diğer', B.diger.length, B.diger.length, B.diger.map(x
 <div class="leg"><div><b>${esc(f.ft)}</b><span>${esc(f.fc)} · ${esc(f.from)}</span></div><div class="ln"><small>${esc(f.dur)}</small></div><div class="r"><b>${esc(f.tt)}</b><span>${esc(f.tc)} · ${esc(f.to)}</span></div></div>
 ${f.plus ? `<p class="mut sm">${esc(f.plus)}</p>` : ''}<dl><dt>Uçuş</dt><dd>${esc(f.no)}</dd>${f.pnr ? `<dt>PNR</dt><dd>${kopya(f.pnr, 'PNR')}</dd>` : ''}${f.cls ? `<dt>Sınıf</dt><dd>${esc(f.cls)}</dd>` : ''}</dl><ul class="bul sm">${lis(f.notes)}</ul></article>`).join('');
     const otel = I.hotels.map(h => `<article class="card ${h.city === 'Mekke' ? 'mek' : 'med'}">${resim(h.img)}<div class="pad"><div class="row"><div><h3>${esc(h.name)}</h3><p class="mut sm">${esc(h.city)} · ${esc(h.span)}</p></div>${cip(h.status)}</div>
-<div class="rooms">${h.rooms.map(r => `<div class="room"><p class="who">${esc(r.who)}</p><p><b>${esc(r.dates)}</b></p><p class="sm">${esc(r.room)}</p><p class="mut sm">${esc(r.bf)}${r.cancel ? ' · ' + esc(r.cancel) : ''}</p>${r.rez ? `<p class="sm">Rez. no ${kopya(r.rez, 'Rezervasyon numarası')}</p>` : ''}<p class="pr">${tl(r.price)}${h.status === 'ok' ? ' · ödendi' : ' · plan'}</p></div>`).join('')}</div>
+<div class="rooms">${h.rooms.map(r => `<div class="room"><p class="who">${esc(r.who)}</p><p><b>${esc(r.dates)}</b></p><p class="sm">${esc(r.room)}</p><p class="mut sm">${esc(r.bf)}${r.cancel ? ' · ' + esc(r.cancel) : ''}</p>${r.rez ? `<p class="sm">Rez. no ${kopya(r.rez, 'Rezervasyon numarası')}</p>` : ''}<p class="pr">${tl(r.price)}${h.status === 'ok' || r.rez ? ' · ödendi' : ' · plan'}</p></div>`).join('')}</div>
 <ul class="bul sm">${lis(h.facts)}</ul><p class="links sm">${h.map ? `<a href="${link(h.map)}" target="_blank" rel="noopener">Haritada aç</a>` : ''}${h.tel ? `<a href="tel:${esc(h.tel.replace(/\s/g, ''))}">${esc(h.tel)}</a>` : ''}</p></div></article>`).join('');
     return sayfa('yol', 'Yolculuk', `<p class="sec-t">Uçuşlar</p>${ucus}<p class="sec-t">Oteller</p>${otel}`);
   }
