@@ -92,7 +92,7 @@
     sonMetin = metin;
     if (canli) { try { localStorage.setItem(ONB, metin); } catch (e) { /* dolu */ } }
     await yerelOku();
-    ciz();
+    ciz(); gHazirla();
     if (!canli) flash('İnternet yok; cihazdaki son kayıt gösteriliyor.');
   }
 
@@ -124,6 +124,47 @@
   const bTemizle = () => islem('readwrite', st => st.clear());
   const yerelOku = () => islem('readonly', st => st.getAllKeys()).then(k => { yerel = new Set(k || []); }, () => { yerel = new Set(); });
   let secilecek = '';
+
+  /* ---------- Google ile giriş: Drive'dan doğrudan bu telefona indirme ----------
+   * Telefon Google'a doğrudan bağlanır (accounts.google.com, www.googleapis.com). Dosya ve erişim anahtarı
+   * başka hiçbir yere gitmez; anahtar yalnız bellekte tutulur. Erişim yalnız okuma (drive.readonly). */
+  const GOOGLE_ISTEMCI = '';
+  let gIstemci = null, gYukleniyor = false, gMesgul = false;
+  function gHazirla() {
+    if (!GOOGLE_ISTEMCI || gIstemci || gYukleniyor || !navigator.onLine) return;
+    gYukleniyor = true;
+    const sc = document.createElement('script'); sc.src = 'https://accounts.google.com/gsi/client'; sc.async = true;
+    sc.onload = () => { gYukleniyor = false; try { gIstemci = google.accounts.oauth2.initTokenClient({ client_id: GOOGLE_ISTEMCI, scope: 'https://www.googleapis.com/auth/drive.readonly', callback: () => { /* her istekte atanır */ } }); } catch (e) { gIstemci = null; } };
+    sc.onerror = () => { gYukleniyor = false; };
+    document.head.appendChild(sc);
+  }
+  function driveIndir() {
+    if (gMesgul) return;
+    if (!navigator.onLine) { flash('İnternet yok; Drive\'dan indirmek için internete bağlan.'); return; }
+    if (!gIstemci) { gHazirla(); flash('Google girişi hazırlanıyor, birazdan tekrar bas.'); return; }
+    const B = belgeListe(), eksik = Object.values(B).flat().map(x => [did(x.url), x.bas]).filter(([k]) => !yerel.has(k) && /^[\w-]{10,}$/.test(k));
+    if (!eksik.length) { flash('Tüm belgeler zaten bu telefonda.'); return; }
+    gIstemci.callback = async r => {
+      if (!r || r.error || !r.access_token) { flash('Google girişi tamamlanmadı.'); return; }
+      gMesgul = true; let ok = 0, hata = 0;
+      for (const [k, ad] of eksik) {
+        flash(`İndiriliyor ${ok + hata + 1}/${eksik.length}: ${ad}`);
+        try {
+          const h = { Authorization: 'Bearer ' + r.access_token };
+          const m = await fetch(`https://www.googleapis.com/drive/v3/files/${k}?fields=name,mimeType&supportsAllDrives=true`, { headers: h }); if (!m.ok) throw new Error(m.status);
+          const meta = await m.json();
+          const d = await fetch(`https://www.googleapis.com/drive/v3/files/${k}?alt=media&supportsAllDrives=true`, { headers: h }); if (!d.ok) throw new Error(d.status);
+          const blob = await d.blob();
+          await bKoy(k, { blob, ad: meta.name || ad, tip: meta.mimeType || blob.type, t: Date.now() }); ok++;
+        } catch (e) { hata++; }
+      }
+      try { google.accounts.oauth2.revoke(r.access_token, () => { /* bitti */ }); } catch (e) { /* yok */ }
+      if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { /* yok */ });
+      gMesgul = false; await yerelOku(); yeniden(1);
+      flash(hata ? `${ok} belge kaydedildi; ${hata} belgeye bu Google hesabıyla erişilemedi.` : `${ok} belge bu telefona kaydedildi; artık internetsiz açılır.`);
+    };
+    gIstemci.requestAccessToken({ prompt: '' });
+  }
 
   function hesapla() {
     const od = { S: 0, M: 0 }, pay = { S: 0, M: 0 }; let top = 0;
@@ -210,7 +251,7 @@ ${acik.length ? `<section class="card pad"><div class="row"><h3>Eksikler</h3><sp
     const cipler = `<div class="kcip" role="group" aria-label="Kimin belgeleri">${['', ...K].map(k => `<button data-act="kisi" data-k="${esc(k)}"${k === sec ? ' aria-pressed="true"' : ''}>${k ? esc(k.split(' ')[0]) : 'Herkes'}</button>`).join('')}</div>`;
     const tum = Object.values(B).flat(), say = tum.filter(x => yerel.has(did(x.url))).length;
     const indir = `<section class="card pad indir"><div class="row"><h3>İnternetsiz kullanım</h3><span class="say${say >= tum.length && tum.length ? ' tam' : ''}">${say}/${tum.length}</span></div>
-<p class="sm">Belgeyi önce Drive'dan telefonuna indir, sonra yanındaki <b>Kaydet</b>'e basıp o dosyayı seç. Bundan sonra internetsiz açılır.</p>
+${GOOGLE_ISTEMCI ? `${say < tum.length ? `<button class="btn genis" data-act="drive">${ikon('indir')}<span>Drive'dan bu telefona indir (${tum.length - say})</span></button>` : ''}<p class="sm mut">Google hesabınla giriş yapınca eksik belgeler Drive'dan doğrudan bu telefona iner. Tek tek eklemek için belgenin yanındaki <b>Kaydet</b>'i kullan.</p>` : `<p class="sm">Belgeyi önce Drive'dan telefonuna indir, sonra yanındaki <b>Kaydet</b>'e basıp o dosyayı seç. Bundan sonra internetsiz açılır.</p>`}
 <p class="kilit">${ikon('kilit')}<span>Belge yalnız bu telefonda durur, hiçbir yere gönderilmez. Her telefon kendi belgelerini ayrı kaydeder.</span></p>${say ? '<button class="lnk" data-act="temizle">Bu telefondaki kayıtları sil</button>' : ''}</section>`;
     let govde;
     if (sec) {
@@ -339,6 +380,7 @@ ${(f.notes || []).length ? `<details class="dt2"><summary>Bagaj ve notlar</summa
     if (a && a.dataset.act === 'yer') { progSek = 'yer'; yeniden(2); const z = V.info.ziyaret.findIndex(y => y.ad === a.dataset.ad), el = $('yer-' + z); if (el) { el.querySelector('details').open = true; el.scrollIntoView({ block: 'center' }); } }
     if (a && a.dataset.act === 'taksi') taksi(Number(a.dataset.i));
     if (a && a.dataset.act === 'kaydet') { secilecek = a.dataset.k; const f = $('dosya'); f.value = ''; f.click(); }
+    if (a && a.dataset.act === 'drive') driveIndir();
     if (a && a.dataset.act === 'ac') belgeAc(a.dataset.k, a.dataset.ad);
     if (a && a.dataset.act === 'temizle') { if (confirm('Bu telefona kaydedilen tüm belgeler silinsin mi? Drive\'daki asılları etkilenmez.')) bTemizle().then(yerelOku).then(() => { yeniden(1); flash('Telefondaki kayıtlar silindi'); }); }
     if (a && a.dataset.act === 'pano') Promise.resolve().then(() => navigator.clipboard.readText()).then(t => kodKur(t), () => flash('Pano okunamadı; linki kutuya yapıştır.'));
