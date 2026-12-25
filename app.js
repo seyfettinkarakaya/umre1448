@@ -441,7 +441,7 @@ ${(f.notes || []).length ? `<details class="dt2"><summary>Bagaj ve notlar</summa
 <ul class="kl">${l.map(x => `<li><span>${esc(x.t)}</span><span class="n">${tl(x.dr === 'ok' ? x.g : x.a)}</span><span class="m"><span class="chip ${DR[x.dr][0]}">${DR[x.dr][1]}</span>${esc(SPL[x.sp] || '')}${x.dr === 'kis' ? ` · kalan ${tl(x.a - x.g)}` : ''}</span></li>`).join('')}</ul></details>`; }).join('');
     return sayfa('hesap', 'Hesap', `<section class="bal"><p>Tahmini seyahat bütçesi</p><b>${tl(B.tahTop)}</b>
 <div class="gb"><i data-w="${oran.toFixed(1)}"></i></div><p class="gbn"><span>Ödenen <strong>${tl(B.gerTop)}</strong></span><span>%${Math.round(oran)}</span></p>
-<div class="st"><div><small>Kişi başı</small><b>${tl(B.tahTop / kisi)}</b></div><div><small>Kalan ödeme</small><b>${tl(B.tahTop - B.gerTop)}</b></div></div></section>
+<div class="st"><div><small>Kişi başı plan</small><b>${tl(B.tahTop / kisi)}</b></div><div><small>Kişi başı ödenen</small><b>${tl(B.gerTop / kisi)}</b></div><div class="gn"><small>Kalan ödeme · ${kisi} kişi</small><b>${tl(B.tahTop - B.gerTop)}</b></div></div></section>
 <section class="card pad"><h3>Kategoriler</h3><div class="stk">${seg}</div><div class="kgs">${grup}</div>${V.planNot ? `<p class="mut sm">${esc(V.planNot)}</p>` : ''}</section>
 `);
   }
